@@ -38,3 +38,97 @@ test('existing landscape-phone mode also hides only the informational footer', (
   assert.match(landscape, /footer\s*\{\s*display:\s*none;?\s*\}/);
   assert.match(landscape, /\.pdf-mobile-action-bar:not\(\[hidden\]\)\s*\{[^}]*display:\s*grid/);
 });
+
+function signaturePad() {
+  const vm = require('node:vm');
+  const rect = { width: 352, height: 180, left: 20, top: 40 };
+  const lines = [];
+  const controls = { '#signatureUndoButton': {}, '#signatureUseButton': {},
+    '#signatureImagePreview': {removeAttribute(key) { delete this[key]; }},
+    '#signatureImagePlaceholder': {}, '#signatureImageInput': {}, '#signatureFileFallbackInput': {} };
+  const signatureCanvas = {
+    getBoundingClientRect: () => rect, height: 150,
+    // Setting either bitmap dimension resets the backing store, even to the same size.
+    get width() { return this.pixelWidth; },
+    set width(value) { this.pixelWidth = value; lines.length = 0; },
+    setPointerCapture(id) { this.capture = id; }, releasePointerCapture() { this.capture = null; }
+  };
+  const signatureContext = {
+    setTransform(x, _b, _c, y, left, top) { this.map = p => [x * p[0] + left, y * p[1] + top]; },
+    clearRect() { lines.length = 0; }, beginPath() {},
+    moveTo(x, y) { this.start = this.map([x,y]); },
+    lineTo(x, y) { lines.push([this.start, this.map([x,y])]); }, stroke() {}
+  };
+  const ctx = vm.createContext({
+    window: { devicePixelRatio: 2 }, signatureCanvas, signatureContext, signatureDialog: {open:true},
+    $: selector => controls[selector], selectedSignatureColor: () => '#20211f'
+  });
+  const between = (begin, end) => source.slice(source.indexOf(begin), source.indexOf(end, source.indexOf(begin)));
+  vm.runInContext(between('const signatureDrawing =', 'const IMAGE_MAX_DIMENSION') +
+    between('function prepareSignatureCanvas(', 'function trimmedSignatureData(') +
+    between('function resetSignatureImage(', 'function setSignatureMode(') +
+    between('function updateSignatureUseButton(', 'function placeImageOverlay(') +
+    'this.ui = signatureUi;', ctx);
+  ctx.prepareSignatureCanvas();
+  const pointer = (x, y, pointerId=1) => ({
+    clientX: rect.left + x, clientY: rect.top + y, pointerId, button:0, preventDefault() {}
+  });
+  return {ctx, rect, lines, controls, signatureCanvas, pointer};
+}
+
+test('signature pad fits previous ink uniformly and accepts the new right edge after rotation', () => {
+  const {ctx, rect, signatureCanvas, lines, pointer} = signaturePad();
+  ctx.beginSignatureStroke(pointer(40,15));
+  ctx.continueSignatureStroke(pointer(240,165));
+  ctx.finishSignatureStroke(pointer(240,165));
+  Object.assign(rect,{width:588,height:96});
+  ctx.window.devicePixelRatio = 1.25;
+  ctx.prepareSignatureCanvas();
+  assert.equal(signatureCanvas.width,735);
+  assert.equal(signatureCanvas.height,120);
+  assert.equal(lines.length,1);
+  const [[x1,y1],[x2,y2]] = lines[0];
+  assert.ok(y1>=0 && y2<=120 && Math.abs((x2-x1)/(y2-y1)-200/150)<1e-6);
+  ctx.beginSignatureStroke(pointer(510,15));
+  ctx.continueSignatureStroke(pointer(575,80));
+  ctx.finishSignatureStroke(pointer(575,80));
+  const [x,y] = lines.at(-1)[1];
+  assert.ok(Math.abs(x-575*1.25)<1e-6 && Math.abs(y-80*1.25)<1e-6);
+});
+
+test('one-stroke Undo stays inside the signature pad and leaves no usable empty drawing', () => {
+  const {ctx, controls, lines, pointer} = signaturePad();
+  for (const x of [20,150]) {
+    ctx.beginSignatureStroke(pointer(x,10));
+    ctx.continueSignatureStroke(pointer(x+50,60));
+    ctx.finishSignatureStroke(pointer(x+50,60));
+  }
+  const first = lines[0];
+  ctx.undoSignatureStroke();
+  assert.deepEqual(lines,[first]);
+  assert.equal(controls['#signatureUseButton'].disabled,false);
+  ctx.undoSignatureStroke();
+  assert.equal(lines.length,0);
+  assert.equal(controls['#signatureUseButton'].disabled,true);
+  assert.equal(controls['#signatureUndoButton'].disabled,true);
+});
+
+test('only the current signature image can finish loading, never after Clear', async () => {
+  const {ctx, controls} = signaturePad();
+  ctx.ui.mode = 'image';
+  ctx.normalizeImageFile = file => file;
+  let complete;
+  const previous = ctx.loadSignatureImage(new Promise(resolve => { complete = resolve; }));
+  await ctx.loadSignatureImage({imageData:'new'});
+  complete({imageData:'old'});
+  await previous;
+  assert.equal(controls['#signatureImagePreview'].src,'new');
+  const pending = ctx.loadSignatureImage(new Promise(resolve => { complete = resolve; }));
+  assert.equal(controls['#signatureUseButton'].disabled,true);
+  ctx.clearSignatureCanvas();
+  complete({imageData:'late'});
+  await pending;
+  assert.equal(ctx.ui.image,null);
+  assert.equal(controls['#signatureImagePreview'].hidden,true);
+  assert.equal(controls['#signatureUseButton'].disabled,true);
+});

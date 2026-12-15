@@ -6,6 +6,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 const PHONE_WIDTH = 640;
+const config = require('../app.config.json');
 const HELP = "#helpButton", LANGUAGE = "#languageButton", CLOSE = "#closeHelpButton";
 const artifacts = path.resolve('test-results/mobile-layout');
 
@@ -19,7 +20,8 @@ function syntheticPdf() {
   return Buffer.from(data);
 }
 
-function syntheticAcroFormPdf() {
+function syntheticAcroFormPdf(review = false) {
+  const extraChoice = review ? ' 13 0 R' : '';
   const content = '0.09 0.38 0.31 rg 20 25 120 35 re f\n';
   const blank = 'q 1 w 0 0 0 RG 1 1 18 18 re S Q\n';
   const checked = 'q 1 w 0 0 0 RG 1 1 18 18 re S 2 10 m 8 4 l 17 16 l S Q\n';
@@ -27,15 +29,18 @@ function syntheticAcroFormPdf() {
   const appearanceObject = data => '<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 20 20] /Resources << >> /Length ' + Buffer.byteLength(data) + ' >>\nstream\n' + data + 'endstream';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R /AcroForm 5 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Pages /Kids [3 0 R 11 0 R] /Count 2 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << /Font << /Helv 10 0 R >> >> /Contents 4 0 R /Annots [6 0 R 7 0 R] >>',
     streamObject(content),
-    '<< /Fields [6 0 R 7 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 10 0 R >> >> /NeedAppearances true >>',
-    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (customer) /Rect [20 170 180 196] /V (Original) /DA (/Helv 12 Tf 0 g) /P 3 0 R /F 4 >>',
+    '<< /Fields [6 0 R 7 0 R 12 0 R' + extraChoice + '] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 10 0 R >> >> /NeedAppearances true >>',
+    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (customer) /Rect [20 170 180 196] /V (' + (review ? 'A'.repeat(180) : 'Original') + ') /DA (/Helv 12 Tf 0 g) /P 3 0 R /F 4 >>',
     '<< /Type /Annot /Subtype /Widget /FT /Btn /T (agreed) /Rect [20 120 40 140] /V /Off /AS /Off /P 3 0 R /F 4 /AP << /N << /Off 8 0 R /Yes 9 0 R >> >> >>',
     appearanceObject(blank), appearanceObject(checked),
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << /Font << /Helv 10 0 R >> >> /Contents 4 0 R /Annots [12 0 R' + extraChoice + '] >>',
+    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (otherPage) /Rect [20 170 180 196] ' + (review ? '/Ff 2 /TU (Street <QA>) /V ()' : '/V (Second)') + ' /DA (/Helv 12 Tf 0 g) /P 11 0 R /F 4 >>'
   ];
+  if (review) objects.push('<< /Type /Annot /Subtype /Widget /FT /Ch /Ff 131074 /T (confirm) /Opt [(Yes)] /Rect [20 115 100 140] /P 11 0 R /F 4 >>');
   let data = '%PDF-1.4\n';
   const offsets = [0];
   objects.forEach((value, index) => {
@@ -47,6 +52,152 @@ function syntheticAcroFormPdf() {
     offsets.slice(1).map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('') +
     'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
   return Buffer.from(data);
+}
+
+async function exerciseAcroFormNavigation(page, label, touch) {
+  await page.locator('#fileInput').setInputFiles({
+    name:'navigation.pdf', mimeType:'application/pdf', buffer:syntheticAcroFormPdf()
+  });
+  const expectFocus = async (name, action) => {
+    const field = page.locator('#formLayer [aria-label="' + name + '"]:focus');
+    await field.waitFor({timeout:5000}).catch(async () => {
+      const actual = await page.evaluate(() =>
+        document.activeElement.getAttribute('aria-label') || document.activeElement.id || document.activeElement.tagName);
+      assert.fail(label + ': ' + action + ' should focus ' + name + ', got ' + actual);
+    });
+  };
+  const advance = async (direction, name) => {
+    const button = page.locator('#' + direction + 'FieldButton');
+    if (touch) await button.tap(); else await button.click();
+    await expectFocus(name, direction);
+  };
+  // Focusing a navigation button must not reset the field cursor to the document edge.
+  await page.locator('#formLayer [aria-label="customer"]').focus();
+  await advance('next', 'agreed');
+  await advance('next', 'otherPage');
+  await advance('previous', 'agreed');
+  await advance('previous', 'customer');
+  await page.keyboard.press('Tab');
+  await expectFocus('agreed', 'Tab');
+  const checkbox = page.locator('#formLayer [aria-label="agreed"]');
+  await page.keyboard.press('Space');
+  await expectFocus('agreed', 'check with Space');
+  assert.equal(await checkbox.isChecked(), true, label + ': Space checks the focused box');
+  await page.keyboard.press('Tab');
+  await expectFocus('otherPage', 'Tab across pages');
+  await page.keyboard.press('Shift+Tab');
+  await expectFocus('agreed', 'Shift+Tab across pages');
+  assert.equal(await checkbox.isChecked(), true, label + ': page change retains checkbox');
+  await page.keyboard.press('Space');
+  await expectFocus('agreed', 'uncheck with Space');
+  assert.equal(await checkbox.isChecked(), false, label + ': return form to clean state');
+  await advance('previous', 'customer');
+}
+
+async function exerciseSaveReview(page, label, phone) {
+  await page.locator('#fileInput').setInputFiles({
+    name:'review.pdf', mimeType:'application/pdf', buffer:syntheticAcroFormPdf(true)
+  });
+  await page.waitForFunction(() => document.querySelector('#fileName').textContent === 'review.pdf' &&
+    document.querySelector('#formLayer input')?.value.length === 180);
+  const save = page.locator(phone ? '#mobileSaveButton' : '#exportPdfButton');
+  const filename = page.locator('#exportFilenameInput');
+  const flatten = page.locator('#flattenFormsCheckbox');
+  const create = page.locator('#exportCreateButton');
+  const jump = issue => page.locator('#reviewFields button[data-issue="' + issue + '"]');
+  const open = async () => { await save.press('Enter'); await page.locator('#exportFilenameInput:focus').waitFor(); };
+  await page.locator('.pdf-tool-button[data-tool="text"]').click();
+  await open();
+  assert.equal(await jump('required').count(), 2, label + ': missing required fields on page two');
+  assert.match(await jump('required').first().innerText(), /Street <QA>/);
+  assert.match(await jump('required').first().innerText(), /2/);
+  assert.match(await jump('overflow').innerText(), /customer/);
+  assert.ok(await create.isDisabled(), label + ': fixed field overflow blocks creation');
+  await filename.fill('Custom QA');
+  await filename.press('Enter');
+  assert.ok(await page.locator('#exportSetup').isVisible(), label + ': Enter cannot bypass fixed text limit');
+  await flatten.press('Space');
+  assert.ok(await create.isEnabled() && !(await jump('overflow').isVisible()), label + ': missing required alone is advisory');
+  await jump('required').first().press('Enter');
+  const street = page.locator('#formLayer input[aria-label="Street <QA>"]:focus');
+  await street.waitFor({timeout:5000});
+  assert.ok(await street.evaluate(el => getComputedStyle(el.parentElement).pointerEvents !== 'none'),
+    label + ': the field accepts pointer input after leaving the text tool');
+  await page.keyboard.press('Tab');
+  const choice = page.locator('#formLayer select[aria-label="confirm"]:focus');
+  await choice.waitFor({timeout:5000});
+  assert.equal(await choice.inputValue(), '', label + ': missing choices cannot look preselected');
+  await choice.press('Home');
+  assert.equal(await choice.inputValue(), 'Yes');
+  await open();
+  assert.equal(await jump('required').count(), 1, label + ': choosing the first option clears the warning');
+  assert.equal(await filename.inputValue(), 'Custom QA');
+  assert.equal(await flatten.isChecked(), false, label + ': draft keeps editable form option');
+  await flatten.press('Space');
+  if (phone) await jump('overflow').tap(); else await jump('overflow').press('Space');
+  const customer = page.locator('#formLayer input[aria-label="customer"]:focus');
+  await customer.waitFor({timeout:5000});
+  assert.equal(await customer.inputValue(), 'A'.repeat(180), label + ': jump never truncates text');
+  await customer.fill('Short');
+  await open();
+  assert.ok(await create.isEnabled() && !(await jump('overflow').isVisible()), label + ': fixed export available after correction');
+  await create.click();
+  await page.locator('#exportDownloadButton').waitFor({timeout:15000});
+  assert.equal(await page.locator('#exportDownloadButton').getAttribute('download'), 'Custom QA.pdf');
+  await page.locator('#exportCloseButton').click();
+  // Undo text and choice edits to restore the clean fixture for the following close checks.
+  await page.locator('#undoButton').click();
+  await page.locator('#undoButton').click();
+}
+
+async function syntheticStamp(page) {
+  const image=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=24;canvas.height=24;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#142baa';ctx.fillRect(2,2,20,20);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  return {name:'stamp.png', mimeType:'image/png', buffer:Buffer.from(image,'base64')};
+}
+
+async function exerciseDialogKeyboard(page, label, phone) {
+  // Keyboard-generated clicks have (0, 0) coordinates, not a backdrop target.
+  const signature = page.locator('#signatureDialog');
+  await page.locator('#signatureButton').press('Enter');
+  await page.locator('#signatureImageTab').press('Enter');
+  assert.ok(await signature.isVisible() && await page.locator('#signatureImagePanel').isVisible(),
+    label + ': Enter opens the Image tab without closing the signature dialog');
+  // The button also triggers a synthetic click on its hidden file input.
+  const choose = page.locator(phone ? '#signatureFileFallbackButton' : '#signatureImageChooseButton');
+  const [picker] = await Promise.all([page.waitForEvent('filechooser'), choose.click()]);
+  await picker.setFiles(await syntheticStamp(page));
+  await page.locator('#signatureImagePreview').waitFor({timeout:5000});
+  assert.ok(await signature.isVisible() && await page.locator('#signatureUseButton').isEnabled(),
+    label + ': choosing an image keeps the signature preview usable');
+  await page.keyboard.press('Escape');
+  assert.equal(await signature.isVisible(), false, label + ': Escape closes signature dialog');
+
+  const save = page.locator(phone ? '#mobileSaveButton' : '#exportPdfButton');
+  const dialog = page.locator('#exportDialog');
+  const flatten = page.locator('#flattenFormsCheckbox');
+  await save.press('Enter');
+  await page.locator('#exportFilenameInput:focus').waitFor();
+  assert.equal(await flatten.isChecked(), true, label + ': form export starts fixed');
+  await flatten.press('Space');
+  assert.ok(await dialog.isVisible() && !(await flatten.isChecked()),
+    label + ': Space toggles fixed fields without closing the save dialog');
+  await page.keyboard.press('Escape');
+  assert.equal(await dialog.isVisible(), false, label + ': Escape closes save dialog');
+
+  for (const [open, modal] of [[page.locator('#signatureButton'), signature], [save, dialog]]) {
+    await open.click();
+    await modal.waitFor();
+    const bounds = await modal.boundingBox();
+    assert.ok(bounds && (bounds.x > 1 || bounds.y > 1), label + ': visible dialog backdrop');
+    await page.mouse.click(1, 1);
+    assert.equal(await modal.isVisible(), false, label + ': a real backdrop click still closes the dialog');
+  }
 }
 
 async function exerciseAcroFormRoundTrip(page, label, errors) {
@@ -138,11 +289,23 @@ async function checkViewerControlsOneRow(page, width, height, label) {
   await page.evaluate(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const selectors=['#prevButton','#pageIndicator','#nextButton','#zoomOutButton',
-    '#zoomResetButton','#zoomInButton','#fitButton','#closePdfButton'];
-  const boxes=await Promise.all(selectors.map(async selector=>({
-    selector,box:await page.locator(selector).boundingBox()
-  })));
-  const container=await page.locator('.pdf-viewer-controls').boundingBox();
+    '#zoomResetButton','#zoomInButton','#fitButton'];
+  // A fit-to-width re-render may scroll the thumbnail rail and the document.
+  // Read every rect in a single frame so a scroll cannot simulate a wrapped row.
+  const {boxes,container,geometry,close,file}=await page.evaluate(selectors=>{
+    function rect(selector) {
+      const el=document.querySelector(selector);
+      if (!el || getComputedStyle(el).visibility !== 'visible') return null;
+      const {x,y,width,height}=el.getBoundingClientRect();
+      return width && height ? {x,y,width,height} : null;
+    }
+    const geometry=['.main','.pdf-workspace','.pdf-viewer-head','.pdf-viewer-controls'].map(name=>{
+      const el=document.querySelector(name),r=el.getBoundingClientRect(),st=getComputedStyle(el);
+      return {name,rect:{x:r.x,width:r.width,right:r.right},padding:st.paddingInlineStart+' '+st.paddingInlineEnd,overflow:st.overflowX};
+    });
+    return {boxes:selectors.map(selector=>({selector,box:rect(selector)})),
+      container:rect('.pdf-viewer-controls'),geometry,close:rect('#closePdfButton'),file:rect('.pdf-file-name')};
+  },selectors);
   assert.ok(container && boxes.every(item=>item.box),label+': all navigation controls are displayed');
   // The control container may have extra vertical space at short landscape
   // sizes. Compare the actual button centers, not the container's center.
@@ -150,13 +313,6 @@ async function checkViewerControlsOneRow(page, width, height, label) {
   for (const item of boxes) {
     assert.ok(Math.abs((item.box.y+item.box.height/2)-rowCenter)<=2,
       label+': '+item.selector+' stays in the same horizontal row '+JSON.stringify({rowCenter,item,container,all:boxes}));
-    const geometry=await page.evaluate(()=>{
-      const names=['.main','.pdf-workspace','.pdf-viewer-head','.pdf-viewer-controls'];
-      return names.map(name=>{
-        const el=document.querySelector(name),r=el.getBoundingClientRect(),st=getComputedStyle(el);
-        return {name,rect:{x:r.x,width:r.width,right:r.right},padding:st.paddingInlineStart+' '+st.paddingInlineEnd,overflow:st.overflowX};
-      });
-    });
     assert.ok(item.box.x>=container.x-1 && item.box.x+item.box.width<=container.x+container.width+1,
       label+': '+item.selector+' fits horizontally '+JSON.stringify({item,container,geometry,all:boxes}));
   }
@@ -164,6 +320,15 @@ async function checkViewerControlsOneRow(page, width, height, label) {
     assert.ok(boxes[index].box.x >= boxes[index-1].box.x+boxes[index-1].box.width-1,
       label+': '+boxes[index].selector+' must not overlap the previous control '+JSON.stringify({previous:boxes[index-1],current:boxes[index],container}));
   }
+  for (const {selector,box} of boxes) {
+    if (selector === '#pageIndicator') continue;
+    assert.ok(box.width >= (width < 360 ? 38 : 44) - 0.5 && box.height >= 44,
+      label + ': ' + selector + ' retains a comfortable tap target');
+  }
+  assert.ok(close && file && close.width >= 44 && close.height >= 44 &&
+    close.x >= file.x + file.width - 1 && close.x + close.width <= width &&
+    close.y + close.height <= rowCenter - 21 && close.y <= file.y + file.height,
+    label + ': Close stays beside the filename and away from navigation ' + JSON.stringify({close,file,rowCenter}));
   assert.equal(await page.locator('#fitButton svg').isVisible(),true,label+': fit icon is visible');
   assert.equal(await page.locator('#closePdfButton svg').isVisible(),true,label+': close PDF icon is visible');
   assert.equal(await page.locator('#closePdfButton span').isVisible(),false,label+': close PDF label is visually compact');
@@ -171,8 +336,74 @@ async function checkViewerControlsOneRow(page, width, height, label) {
     label+': close PDF retains an accessible label');
 }
 
+async function checkEditingTools(page, width, height, label) {
+  const clippedControls = await page.locator('.pdf-viewer-head').evaluate(head => {
+    const frame = head.getBoundingClientRect();
+    return [...head.querySelectorAll('button,#pageIndicator')].filter(control => {
+      const r = control.getBoundingClientRect();
+      return r.width && (r.left < frame.left - 1 || r.right > frame.right + 1 ||
+        control.scrollWidth > control.clientWidth + 1);
+    }).map(control => control.id);
+  });
+  assert.deepEqual(clippedControls, [], label + ': all PDF controls fit inside the viewer');
+  const toolbar = page.locator('#editToolbar');
+  const first = toolbar.locator('[data-tool="select"]');
+  const next = page.locator('#nextToolsButton');
+  const back = page.locator('#previousToolsButton');
+  const layout = await toolbar.evaluate(bar => {
+    const area = bar.getBoundingClientRect();
+    const controls = [...bar.querySelectorAll('button')].filter(b => b.offsetWidth > 0);
+    return {
+      overflow:bar.scrollWidth > bar.clientWidth + 1,
+      clipped:controls.filter(button => {
+        const r = button.getBoundingClientRect();
+        return r.left < area.right - 1 && r.right > area.left + 1 &&
+          (r.left < area.left - 1 || r.right > area.right + 1);
+      }).map(button => button.title),
+      tools:controls.map(button => ({
+        name:button.title || button.innerText,
+        visibleLabel:!button.matches('.pdf-tool-button') || button.querySelector('span').offsetWidth > 0,
+        fits:button.scrollWidth <= button.clientWidth + 1 && button.scrollHeight <= button.clientHeight + 1,
+        width:button.offsetWidth, height:button.offsetHeight
+      }))
+    };
+  });
+  assert.equal(await toolbar.evaluate(el => el.scrollLeft), 0, label + ': editing starts at Select');
+  assert.deepEqual(layout.clipped, [], label + ': no tool is cut in half at the edge');
+  for (const tool of layout.tools) {
+    assert.ok(tool.visibleLabel && tool.fits, label + ': tool labels fit ' + tool.name);
+    if (isPhone(width,height)) assert.ok(tool.width >= 44 && tool.height >= 44, label + ': tool tap size ' + tool.name);
+  }
+  assert.equal(await next.isVisible(), layout.overflow, label + ': visible continuation when tools overflow');
+  if (layout.overflow) {
+    assert.ok(await next.isEnabled() && await back.isDisabled(), label + ': only forward at start');
+    await next.click();
+    await page.waitForFunction(() => document.querySelector('#editToolbar').scrollLeft > 1 &&
+      !document.querySelector('#previousToolsButton').disabled);
+    assert.equal(await first.getAttribute('aria-pressed'), 'true', label + ': browsing tools does not select them');
+    await back.click();
+    await page.waitForFunction(() => document.querySelector('#editToolbar').scrollLeft <= 1);
+  }
+  await first.focus();
+  await first.press('End');
+  const last = await toolbar.evaluate(bar => {
+    const r = bar.getBoundingClientRect(), el = document.activeElement, b = el.getBoundingClientRect();
+    return {id:el.id, visible:b.left >= r.left - 1 && b.right <= r.right + 1};
+  });
+  const fallback = page.locator('#imageFileFallbackButton');
+  assert.equal(last.id, await fallback.isVisible() ? 'imageFileFallbackButton' : 'imageButton',
+    label + ': End skips disabled history and hidden fallback');
+  assert.ok(last.visible, label + ': focused tool is fully on screen');
+  await page.keyboard.press('Home');
+  assert.equal(await first.evaluate(el => el.matches(':focus-visible')), true, label + ': Home returns to Select');
+}
+
 async function exerciseActions(page, width, height, label) {
-  await page.locator('#fileInput').setInputFiles({name:'synthetic.pdf', mimeType:'application/pdf', buffer:syntheticPdf()});
+  const [picker] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('#selectButton').press('Enter')
+  ]);
+  await picker.setFiles({name:'synthetic.pdf', mimeType:'application/pdf', buffer:syntheticPdf()});
   await page.locator('#viewer').waitFor();
   // A visible viewer/default canvas can precede parsing; wait for the fixture's green shape.
   await page.waitForFunction(() => {
@@ -190,6 +421,7 @@ async function exerciseActions(page, width, height, label) {
   }
   await checkActions(page, width, height, label);
   await checkViewerControlsOneRow(page, width, height, label);
+  await checkEditingTools(page, width, height, label);
 }
 
 // Exercise the actual embedded PDF.js save and reopen path, not just DOM source guards.
@@ -198,6 +430,28 @@ async function exerciseExportRoundTrip(page,label,errors) {
   await page.locator('#overlayLayer').click({position:{x:60,y:75}});
   await page.locator('#contentInput').fill('Round-trip PDF QA');
   await page.locator('#exportPdfButton').click();
+  assert.equal(await page.locator('#preserveTextRow').isVisible(),false,label+': ordinary Latin stays text');
+  await page.locator('#exportCancelButton').click();
+  await page.locator('.pdf-tool-button[data-tool="text"]').first().click();
+  await page.locator('#overlayLayer').click({position:{x:60,y:155}});
+  await page.locator('#contentInput').fill('確認 A01');
+  await page.locator('#colorInput').selectOption('#1456a0');
+  await page.locator('#zoomResetButton').click();
+  await page.waitForFunction(()=>document.querySelector('#zoomLabel').textContent==='100%' &&
+    !document.querySelector('#stageMessage').classList.contains('show'));
+  const size=await page.locator('.pdf-overlay-content.text-appearance canvas').evaluate(c=>({
+    actual:c.getBoundingClientRect().height, expected:parseFloat(c.closest('.pdf-overlay-item').style.height)
+  }));
+  assert.ok(size.expected<18 && Math.abs(size.actual-size.expected)<.1,
+    label+': minimum pointer target must not stretch the text preview '+JSON.stringify(size));
+  await page.locator('#exportPdfButton').click();
+  const preserve=page.locator('#preserveTextCheckbox');
+  assert.ok(await preserve.isVisible() && await preserve.isChecked(),label+': Japanese appearance on by default');
+  assert.equal(await page.locator('#flattenFormsRow').isVisible(),false,label+': independent of forms');
+  await preserve.press('Space');
+  assert.ok(await page.locator('#textAppearanceWarning').isVisible(),label+': opting out warns before saving');
+  await preserve.press('Space');
+  assert.equal(await page.locator('#textAppearanceWarning').isVisible(),false,label+': appearance restored');
   await page.locator('#exportCreateButton').click();
   await page.waitForFunction(() => !document.querySelector('#exportResult').hidden ||
     !document.querySelector('#exportError').hidden, null, {timeout:30000});
@@ -212,6 +466,9 @@ async function exerciseExportRoundTrip(page,label,errors) {
   const output = fs.readFileSync(await download.path());
   assert.equal(output.subarray(0,5).toString('latin1'),'%PDF-',label+': PDF file header');
   assert.ok(output.length>syntheticPdf().length,label+': output contains added content');
+  const pdf=output.toString('latin1');
+  assert.match(pdf,/\/Subtype \/FreeText\b/,label+': Latin remains FreeText');
+  assert.match(pdf,/\/Subtype \/Stamp\b[^\r\n]*\/AP\b/,label+': image appearance stored, not synthesized on reopen');
   await page.locator('#exportCloseButton').click();
   await page.locator('#fileInput').setInputFiles({
     name:'round-trip.pdf',mimeType:'application/pdf',buffer:output
@@ -219,6 +476,13 @@ async function exerciseExportRoundTrip(page,label,errors) {
   await page.waitForFunction(()=>document.querySelector('#fileName')?.textContent==='round-trip.pdf' &&
     !document.querySelector('#stageMessage')?.classList.contains('show'));
   assert.equal((await page.locator('#fileName').textContent()).trim(),'round-trip.pdf',label+': exported PDF reopens');
+  const blue=await page.locator('#pdfCanvas').evaluate(canvas=>{
+    const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let count=0;
+    for(let i=0;i<pixels.length;i+=4) if(pixels[i+2]>pixels[i+1]+25 && pixels[i+1]>pixels[i]+20) count++;
+    return count;
+  });
+  assert.ok(blue>30,label+': blue mixed-script item is visible on reopen');
 }
 
 // Check rendered geometry, including clipping by an ancestor (isVisible alone misses it).
@@ -251,14 +515,7 @@ async function exerciseVisualAnnotationsRoundTrip(page,label,errors) {
   await page.mouse.up();
   assert.equal(await page.locator('#signatureUseButton').isEnabled(),true,label+': drawn signature can be used');
   await page.locator('#signatureUseButton').click();
-  const image=await page.evaluate(()=>{
-    const canvas=document.createElement('canvas');
-    canvas.width=24;canvas.height=24;
-    const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#142baa';ctx.fillRect(2,2,20,20);
-    return canvas.toDataURL('image/png').split(',')[1];
-  });
-  await page.locator('#imageInput').setInputFiles({name:'stamp.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
+  await page.locator('#imageInput').setInputFiles(await syntheticStamp(page));
   await page.waitForFunction(()=>document.querySelectorAll('#overlayLayer .pdf-overlay-item').length===3);
   await page.locator('#exportPdfButton').click();
   await page.locator('#exportCreateButton').click();
@@ -280,21 +537,23 @@ async function exerciseVisualAnnotationsRoundTrip(page,label,errors) {
 }
 
 async function auditHeader(page, label) {
-  const badge = page.locator('header #versionBadge');
-  assert.equal(await badge.textContent(), 'v' + require('../app.config.json').version, label + ': current header version');
-  assert.equal(await badge.isVisible(), true, label + ': version visible');
-  const clipped = await badge.evaluate(el => {
-    const r = el.getBoundingClientRect(), problems = [];
-    if (r.width <= 0 || r.height <= 0 || r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) problems.push('outside viewport');
-    if (el.scrollWidth > el.clientWidth + 1) problems.push('version text clipped');
-    for (let p = el.parentElement; p; p = p.parentElement) {
-      const s = getComputedStyle(p), b = p.getBoundingClientRect();
-      if (/hidden|clip|auto|scroll/.test(s.overflowX) && (r.left < b.left - 1 || r.right > b.right + 1)) problems.push('ancestor clips x: ' + p.className);
-      if (/hidden|clip|auto|scroll/.test(s.overflowY) && (r.top < b.top - 1 || r.bottom > b.bottom + 1)) problems.push('ancestor clips y: ' + p.className);
-    }
-    return problems;
-  });
-  assert.deepEqual(clipped, [], label + ': complete header version remains readable');
+  const header = page.locator('.app-header');
+  assert.doesNotMatch(await header.innerText(), /\bv?\d+\.\d+\.\d+\b/, label + ': version stays out of header');
+  const brand = header.locator('#brandName');
+  const expectedName = await page.locator('html').getAttribute('lang') === 'ja' ? config.nameJa : config.name;
+  assert.equal((await brand.innerText()).trim(), expectedName, label + ': localized app name');
+  const boxes = [];
+  for (const selector of ['#appBrandIcon', '#brandName', LANGUAGE, HELP]) {
+    const box = await header.locator(selector).evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return {left:r.left, right:r.right, width:r.width, height:r.height,
+        clipped:el.scrollWidth > el.clientWidth + 1 || r.left < -1 || r.right > innerWidth + 1 ||
+          r.top < -1 || r.bottom > innerHeight + 1};
+    });
+    assert.ok(box.width && box.height && !box.clipped, label + ': header fits ' + selector + ' ' + JSON.stringify(box));
+    if (boxes.length) assert.ok(box.left >= boxes.at(-1).right - 1, label + ': header overlap at ' + selector);
+    boxes.push(box);
+  }
   const help = page.locator('#helpButton svg');
   assert.equal(await help.isVisible(), true, label + ': Help icon visible');
   assert.ok(await help.evaluate(svg => {
@@ -313,7 +572,7 @@ async function main() {
   try {
     const cases = [];
     for (const language of ['ja', 'en']) {
-      for (const [width, height] of [[1360,900], [PHONE_WIDTH + 1,568], [PHONE_WIDTH,568], [320,568], [360,640], [390,844], [393,252]]) cases.push({file:'dist/index.html', language, width, height});
+      for (const [width, height] of [[1360,900], [PHONE_WIDTH + 1,568], [PHONE_WIDTH,568], [320,568], [360,640], [390,844], [412,860], [393,252]]) cases.push({file:'dist/index.html', language, width, height});
     }
     // Preserve the app's separate landscape-phone width and height boundaries.
     for (const [width,height] of [[900,500],[901,500],[900,501]]) cases.push({file:'dist/index.html',language:'en',width,height});
@@ -321,7 +580,7 @@ async function main() {
     cases.push({file:'dist/index.self-extract.html', language:'en', width:360, height:640});
     cases.push({file:'pdf-fill-sign.html', language:'ja', width:1360, height:900});
     for (const {file, language, width, height} of cases) {
-      const context = await browser.newContext({viewport:{width,height}, locale:language, reducedMotion:'reduce'});
+      const context = await browser.newContext({viewport:{width,height}, locale:language, reducedMotion:'reduce', offline:true, hasTouch:isPhone(width,height)});
       const page = await context.newPage();
       const errors = [], requests = [];
       const label = `${file} ${language} ${width}x${height}`;
@@ -336,18 +595,28 @@ async function main() {
         assert.equal(await page.locator('body > footer').isVisible(), !isPhone(width, height), label + ': informational footer breakpoint');
         const badge = page.locator('.local-badge');
         assert.equal(await badge.isVisible(), !isPhone(width, height), label + ': privacy badge only on desktop');
-        const hero = page.locator('.page-intro');
-        const heroHeading = page.locator('#heroTitle');
-        const heroDescription = page.locator('.page-intro [data-i18n="lead"]');
-        assert.equal(await hero.isVisible(), true, label + ': intro description remains available');
-        assert.equal(await heroHeading.isVisible(), !isPhone(width, height), label + ': hide hero heading on phones');
-        assert.equal(await heroDescription.isVisible(), true, label + ': keep short description visible before opening a PDF');
+        await auditHeader(page, label);
+        const intro = page.locator('.page-intro');
+        const description = intro.locator('[data-i18n="lead"]');
+        assert.equal(await intro.isVisible(), true, label + ': intro description remains available');
+        assert.equal(await intro.locator('h1:visible, h2:visible').count(), 0, label + ': no duplicate heading');
+        assert.equal(await page.locator('#dropZone [data-i18n="dropTitle"]').isVisible(), !isPhone(width, height),
+          label + ': drag instructions only on desktop');
+        const picker = page.locator('#selectButton');
+        assert.equal(await picker.isVisible(), true, label + ': PDF picker stays visible');
+        assert.equal(await picker.isEnabled(), true, label + ': PDF picker works');
+        if (!isPhone(width, height)) {
+          const footer = page.locator('body > footer');
+          assert.equal((await footer.locator('#footerVersion').innerText()).trim(), 'v' + config.version,
+            label + ': desktop footer has the current version');
+          assert.equal(await footer.locator('a.footer-link').getAttribute('href'),
+            'https://github.com/ttomohisa/htmlapps-pdf-fill-sign', label + ': project link');
+        }
+        assert.equal(await description.isVisible(), true, label + ': keep short description visible before opening a PDF');
         assert.equal(await page.locator('.app-header').evaluate(el => getComputedStyle(el).position),
           isPhone(width, height) ? 'static' : 'sticky', label + ': header position before PDF loading');
         assert.equal(await page.locator('body').evaluate(el => el.classList.contains('pdf-has-document')), false,
           label + ': introductory state before PDF loading');
-        assert.notEqual((await page.locator('#heroTitle').textContent()).trim(),
-          (await page.locator('#brandName').textContent()).trim(), label + ': distinct hero and header titles');
         const lead = (await page.locator('.page-intro [data-i18n="lead"]').textContent()).trim();
         assert.ok(lead.length < 90, label + ': compact intro');
         assert.doesNotMatch(lead, /処理は端末内だけで完結します|Processing stays entirely on your device/i, label + ': omit redundant privacy claim');
@@ -373,9 +642,8 @@ async function main() {
           label + ': Close PDF button matches toolbar height ' + JSON.stringify(closeGeometry));
         const closeColor = await page.locator('#closePdfButton').evaluate(button => getComputedStyle(button).color);
         assert.equal(closeColor, 'rgb(180, 35, 24)', label + ': close control uses red on desktop and phone');
-        assert.equal(await hero.isVisible(), false, label + ': hide entire intro when PDF opens');
-        assert.equal(await heroHeading.isVisible(), false, label + ': hide hero title when PDF opens');
-        assert.equal(await heroDescription.isVisible(), false, label + ': hide intro description when PDF opens');
+        assert.equal(await intro.isVisible(), false, label + ': hide entire intro when PDF opens');
+        assert.equal(await description.isVisible(), false, label + ': hide intro description when PDF opens');
         assert.equal(await badge.isVisible(), false, label + ': hide processing badge when PDF opens');
         assert.equal(await page.locator('body').evaluate(el => el.classList.contains('pdf-has-document')), true,
           label + ': loaded PDF state');
@@ -387,20 +655,20 @@ async function main() {
         await page.setViewportSize({width:PHONE_WIDTH + 1, height});
         await checkViewerControlsOneRow(page, PHONE_WIDTH + 1, height, label + ': wider resize');
         assert.equal(await page.locator('body > footer').isVisible(), !isPhone(PHONE_WIDTH + 1, height), label + ': wider resize');
-        assert.equal(await hero.isVisible(), false, label + ': intro hidden after wider resize');
+        assert.equal(await intro.isVisible(), false, label + ': intro hidden after wider resize');
         assert.equal(await badge.isVisible(), false, label + ': badge hidden after wider resize');
         assert.equal(await page.locator('.app-header').evaluate(el => getComputedStyle(el).position),
           isPhone(PHONE_WIDTH + 1, height) ? 'static' : 'sticky', label + ': header breakpoint after wider resize');
         await page.setViewportSize({width:PHONE_WIDTH, height});
         await checkViewerControlsOneRow(page, PHONE_WIDTH, height, label + ': phone resize');
         assert.equal(await page.locator('body > footer').isVisible(), false, label + ': phone resize');
-        assert.equal(await hero.isVisible(), false, label + ': intro hidden after phone resize');
+        assert.equal(await intro.isVisible(), false, label + ': intro hidden after phone resize');
         assert.equal(await badge.isVisible(), false, label + ': badge hidden after phone resize');
         assert.equal(await page.locator('.app-header').evaluate(el => getComputedStyle(el).position),
           'static', label + ': header does not stick after phone resize');
         await page.setViewportSize({width,height});
         await checkViewerControlsOneRow(page,width,height,label + ': restored viewport');
-        assert.equal(await hero.isVisible(), false, label + ': intro remains hidden at original viewport');
+        assert.equal(await intro.isVisible(), false, label + ': intro remains hidden at original viewport');
         assert.equal(await badge.isVisible(), false, label + ': badge remains hidden at original viewport');
         assert.equal(await page.locator('.app-header').evaluate(el => getComputedStyle(el).position),
           isPhone(width, height) ? 'static' : 'sticky', label + ': header breakpoint restored');
@@ -415,20 +683,37 @@ async function main() {
         await checkActions(page, width, height, label);
         if (file === 'dist/index.html' && [1360,320].includes(width)) await page.screenshot({path:path.join(artifacts, `${language}-${width}.png`)});
 
-        await auditHeader(page, label);
         if (file === 'dist/index.html' && language === 'en' && width === 1360) await exerciseExportRoundTrip(page,label,errors);
         if (file === 'dist/index.html' && language === 'en' && width === 1360) await exerciseAcroFormRoundTrip(page,label,errors);
         if (file === 'dist/index.html' && language === 'en' && width === 1360) await exerciseVisualAnnotationsRoundTrip(page,label,errors);
-        await page.locator(HELP).click();
+        if ((file === 'dist/index.html' && language === 'ja' && [1360,320].includes(width)) || file === 'dist/index.self-extract.html') {
+          await exerciseAcroFormNavigation(page, label, isPhone(width, height));
+          await exerciseDialogKeyboard(page, label, isPhone(width, height));
+          await exerciseSaveReview(page, label, isPhone(width, height));
+        }
+        await page.locator(HELP).press('Enter');
         const visibleHelpText = await page.locator('#helpDialog').innerText();
         assert.doesNotMatch(visibleHelpText, /(?:EN\s*\/\s*JA|JA\s*[\/／]\s*EN|ヘッダーのEN|Use EN in the header)/, label + ': redundant language instructions removed');
         assert.doesNotMatch(visibleHelpText, /Browser Kitty|複製も元に戻す・やり直す操作に対応します|Undo\/Redo also covers duplication|表示言語を変更しても、入力した内容は変わりません|Changing the interface language keeps your entered values/i, label + ': requested Help copy removed');
 
         const body = page.locator('#helpDialog .dialog-body');
+        const about = body.locator('.build-details');
+        const summary = about.locator(':scope > summary');
+        assert.ok(await summary.locator('.about-icon').isVisible(), label + ': app information icon');
+        await summary.press('Enter');
+        assert.equal((await about.locator('#buildVersion').innerText()).trim(), config.version,
+          label + ': Help has the current version on every device');
+        assert.match(await about.innerText(), /MIT/, label + ': app license');
+        assert.match(await about.locator('#builtAt').innerText(), /\d{4}-\d{2}-\d{2} .*UTC/, label + ': UTC build time');
+        const finalItem = about.locator('[data-i18n="thirdPartyTitle"]');
         await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-        const finalItem = page.locator('#helpDialog .dialog-body p:visible, #helpDialog .dialog-body li:visible').last();
         const end = await finalItem.evaluate(el => { const r = el.getBoundingClientRect(), b = el.closest('.dialog-body').getBoundingClientRect(), d = el.closest('dialog').getBoundingClientRect(); return {top:r.top,bottom:r.bottom,clipTop:Math.max(0,b.top,d.top),clipBottom:Math.min(innerHeight,b.bottom,d.bottom)}; });
         assert.ok(end.top >= end.clipTop - 1 && end.bottom <= end.clipBottom + 1, label + ': final Help guidance reachable ' + JSON.stringify(end));
+        await finalItem.press('Enter');
+        assert.match(await about.innerText(), /PDF\.js/i, label + ': PDF library attribution');
+        const pdfjs = require('../dependencies.json').dependencies.find(entry => entry.id === 'pdfjs-dist');
+        assert.equal(await about.locator('#pdfjsVersion').innerText(), pdfjs.version, label + ': PDF library version');
+        await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
         assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1), label + ': Help width');
         const header = await page.locator('#helpDialog .dialog-head, #helpDialog .dialog-header').boundingBox();
         assert.ok(header && header.y >= 0 && header.y + header.height <= height, label + ': Help header visible');
@@ -439,6 +724,13 @@ async function main() {
         assert.equal(await page.evaluate(() => scrollY), beforeScroll, label + ': modal background locked');
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': Escape closes Help');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'helpButton',
+          label + ': Escape restores keyboard focus to Help');
+        await page.locator(HELP).click();
+        const dialog = await page.locator('#helpDialog').boundingBox();
+        assert.ok(dialog && (dialog.x > 1 || dialog.y > 1), label + ': accessible backdrop');
+        await page.mouse.click(1, 1);
+        assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': backdrop closes Help');
         await page.locator(HELP).click();
         await page.locator('#helpDialog').locator(CLOSE).first().click();
         assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': Help reopens and closes');
@@ -472,9 +764,8 @@ async function main() {
         await confirmation.waitFor({state:'visible'});
         await page.locator('#appConfirmOk').click();
         await page.locator('#emptyView').waitFor({state:'visible'});
-        assert.equal(await hero.isVisible(), true, label + ': intro returns when PDF is closed');
-        assert.equal(await heroHeading.isVisible(), !isPhone(width,height), label + ': title reappears only on desktop');
-        assert.equal(await heroDescription.isVisible(), true, label + ': short description returns after PDF is closed');
+        assert.equal(await intro.isVisible(), true, label + ': intro returns when PDF is closed');
+        assert.equal(await description.isVisible(), true, label + ': short description returns after PDF is closed');
         assert.equal(await badge.isVisible(), !isPhone(width,height), label + ': privacy badge returns on desktop');
         assert.equal(await page.locator('body').evaluate(el => el.classList.contains('pdf-has-document')), false,
           label + ': reset loaded-PDF state on close');

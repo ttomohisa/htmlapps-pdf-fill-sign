@@ -1,34 +1,18 @@
-# Offline Verification
+# Offline verification for PDF Fill & Sign
 
-1. Run `build-standalone.bat`.
-2. Open `dist/index.html` and `dist/index.self-extract.html` directly.
-3. Open browser developer tools and clear the Network panel.
-4. Enable offline mode or disconnect the device.
-5. Reload the local HTML.
-6. Exercise every core input, editing, preview, worker, and export flow.
-7. Confirm there is no failed external resource request and no console error.
-8. Change the suggested output filename, export, and confirm both the filename and file contents are correct.
-9. If the app can replace its primary input while processing, change the input mid-process and confirm no stale result from the old input appears.
-10. Confirm output files still open correctly.
+1. Run `build-standalone.bat` on Windows. Open `dist/index.html` directly via `file://`. Repeat the checks below with `dist/index.self-extract.html` and the root `pdf-fill-sign.html`.
+2. Clear the browser's Network panel, enable offline mode and reload. Confirm the application icon matches `assets/favicon.svg`. The self-extracting loader must disappear without decompression or CSP errors.
+3. On desktop, verify the drop area, local-processing badge and footer. On a phone, check that the file picker and size limit are visible without desktop drop instructions or an informational footer. Test keyboard activation of **Choose PDF**.
+4. In Japanese and English, open **? → About this app**. Compare the version and UTC build time with the build metadata. Expand both license sections, check the PDF.js version and scroll to the last line at a short phone height. No network request should be required.
+5. Open a non-sensitive, multi-page test PDF. Confirm that the introduction disappears. Check thumbnails, zoom and the phone's **Tools / Pages / Selected / Save** bar. With a form, move across pages with the field buttons, skip read-only fields and verify Tab can leave the form.
+6. Add ordinary Latin text, a numeric date, a mark and a mixed-script Text item such as “見学 A”. Move, duplicate and resize an item. Undo and redo. Confirm that swiping or using the arrows on a narrow toolbar reveals the remaining tools, and that keyboard navigation does not move an item accidentally.
+7. Open **Signature → Draw** and make three distinct strokes. Rotate or resize the viewport. Check that the original proportions remain, then add a stroke near the new edge. Use **Undo stroke** and Ctrl/Cmd+Z to remove individual strokes. Undo to empty and check that the button is disabled and the PDF has not changed. Redraw a synthetic signature, choose **Use**, and check that a document Undo removes the whole addition. Repeat with **Initials** and check **Clear**. Use Enter on **Image** and confirm the dialog stays open after picking a file.
+8. Choose **Save PDF** (phone: **Save**). Use a synthetic form with an empty required field on another page, a repeated widget and a read-only field. Enter a custom file name, toggle the save options and select a **Required** row. Verify the page and focus, correct the entry, then reopen Save. The file name and choices must be retained and the corrected entry removed from the list. Verify that an empty required field alone does not block creation. Test navigation with more than five issues.
+9. Turn **Fix entered form content** on. Use a long value in a narrow form field. If it cannot fit after shrinking, check the **Doesn’t fit** row and that creation is blocked. Correct the value or turn the setting off. Check that read-only values remain read-only and that toggling the setting with Space does not close the dialog.
+10. **Keep added text visible** should appear for “見学 A” and default to on in a fresh document. With only ordinary Latin text and numeric dates, it should not appear. Test all four combinations of this setting and **Fix entered form content**. When preserving added text is off, expect a viewer and print warning. Choose **Create PDF**, then **Save PDF**. Check that the edited file name and .pdf extension are correct. Creating a PDF alone must not initiate a download.
+11. Reopen each copy in this app and a second viewer. Check print preview with annotations enabled. With text preservation on, the mixed-script item should be a transparent image annotation and show both scripts if local fonts support them. With it off, the item should be FreeText and some viewers may omit it. Verify that the numeric date and ordinary Latin text remain FreeText, and check that fixing built-in fields changes only those fields. At 0°, 90°, 180° and 270°, compare the orientation of each fixed value with its original field. Test a text box too small to fit; an export failure must leave all edits available for correction.
+12. In the signature and save dialogs, check that Escape and a click outside dismiss them. Switch languages and confirm the PDF edits remain. Cancel closing the document and verify it stays open. Confirm closing returns to the picker. After a field correction, open a different PDF and check that the previous save settings and filename are gone. Verify no console errors or external resource requests during normal use. Do not follow the optional GitHub link during this check: it deliberately opens an external site.
 
-For GitHub Pages, one initial request downloads the HTML. Clear the Network panel after the page has loaded, then test the complete app flow.
+For GitHub Pages, load the HTML while online, clear the Network panel, then go offline without reloading and repeat the workflow. The online page must not need to fetch PDF.js, its Worker, fonts or license text.
 
-
-## Self-extracting variant
-
-Open `dist/index.html` first and confirm that the browser favicon and upper-left application brand icon use the same artwork from `assets/favicon.svg`. Then open `dist/index.self-extract.html` directly, confirm that the loading screen text is readable, the same favicon as `dist/index.html` is visible, and the loading screen disappears. Repeat the same offline checks and verify that the browser console contains no decompression or CSP errors. `scripts/verify-self-extract.ps1` also enforces an ASCII-only loader and byte-for-byte restoration of the readable HTML.
-## Optional WebRTC QR pairing component
-
-The starter does not enable WebRTC by default. If the application copies `components/webrtc-qr-pairing.html`, verify the connection behavior separately in addition to the normal no-CDN/API checks:
-
-1. Confirm `RTCPeerConnection` is created with `iceServers: []`.
-2. Confirm no signaling server, STUN, TURN, WebSocket, fetch/XHR API, or runtime CDN was added.
-3. Complete a host → joining device → host QR exchange on the same reachable LAN.
-4. Confirm Offer/Answer QR data is not shown until ICE gathering reaches `complete`.
-5. Deny camera permission and confirm the manual copy/paste signaling fallback remains usable.
-6. Test connect → disconnect → reconnect repeatedly so stale PeerConnection/DataChannel events do not corrupt the next attempt.
-7. Test a pre-connect joining-side ICE failure and confirm the Answer QR is regenerated with a fresh PeerConnection/session.
-8. Force a network failure (for example, a guest network or client-isolation environment) and confirm diagnostics explain candidate/route state without exposing IP addresses.
-
-`connect-src 'none'` remains expected. The direct WebRTC DataChannel is intentional peer-to-peer application traffic, not a hidden runtime dependency.
-
+Known limitation: in Playwright WebKit 26, `file://` blocks the PDF.js worker import and PDF loading stalls. The same build loaded the PDF over localhost. Test local files separately from hosted pages, and do not treat WebKit automation as a Safari device test.

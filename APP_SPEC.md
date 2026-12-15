@@ -8,8 +8,8 @@ This file is the product contract for PDF Fill & Sign. Implementation decisions 
 - **Japanese name:** PDF記入・署名
 - **Slug:** `pdf-fill-sign`
 - **Repository:** `ttomohisa/htmlapps-pdf-fill-sign`
-- **Target release:** v1.0.6
-- **Current milestone:** v1.0.6 — PDF export fidelity and safety
+- **Target release:** v1.1.0
+- **Current milestone:** v1.1.0: Added text appearance, signature corrections and field review
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
 - **Primary color:** Browser Kitty `#16624F` for application UI accents. The supplied canonical app icon in `assets/favicon.svg` is used unchanged.
 
@@ -55,14 +55,14 @@ The product does **not** provide:
 - People who want to add a handwritten signature, signature image, initials, or stamp image without printing and rescanning.
 - People handling PDFs that they do not want to upload to a third-party service.
 
-## 4. Core user flow for v1.0
+## 4. Core user flow
 
 1. Open one PDF from the device.
 2. Review pages and existing form fields.
 3. Enter text/date/marks or fill supported existing PDF form fields.
 4. Add a handwritten signature, signature image, initials, stamp, or image when needed.
 5. Move/resize added items and review the result.
-6. Save a completed PDF with an editable output filename.
+6. Review any missing or overflowing fields, choose how to save form values and added text, then create and download a new PDF under an editable filename.
 
 No account, upload step, or server round-trip may be inserted into this flow.
 
@@ -113,7 +113,7 @@ Saved signatures are opt-in, stay on the device, and can be deleted from the app
 - File picker required.
 - Desktop Drag & Drop required.
 - Smartphone file picker required.
-- Maximum input size for v1.0: **100 MiB**.
+- Maximum input size: **100 MiB**.
 
 If the PDF exceeds 100 MiB, do not start parsing; show a clear user-facing message.
 
@@ -181,43 +181,17 @@ Help copy must state that the tool places visual content into PDFs and does not 
 
 ## 9. Main UI contract
 
-- Hide only the informational app footer at the existing 640px mobile breakpoint. Preserve functional navigation/action bars, their safe-area clearance, and the wider-screen footer. The existing landscape-phone mode (up to 900px wide and 500px high) also hides the informational footer.
+Use the standard Browser Kitty application shell. Keep the app icon from `assets/favicon.svg`, the localized name, the language switcher and the Help button in the header. Do not repeat the app name, subtitle or version in a second heading or header badge. The desktop header stays visible while scrolling; the phone header scrolls with the page.
 
-Use the current `htmlapps-template` application shell rather than creating a separate visual system.
+The desktop footer shows the version from app metadata, MIT License and a link to this repository. The GitHub link opens a separate tab only when the user follows it. Neither the link nor any license text may trigger a background request. Hide the informational footer at widths up to 640 px and on landscape phones up to 900 × 500 px. Keep the phone's functional action bar and safe-area padding.
 
-Required template conventions include:
-
-- `app-header` / `header-inner`,
-- canonical `brand-mark` using `assets/favicon.svg`,
-- `version-badge`,
-- compact language switcher,
-- compact help icon,
-- `page-intro`,
-- `local-badge`,
-- `workspace` / template design tokens,
-- canonical `AppToast`,
-- canonical `AppConfirm`,
-- template help-dialog behavior,
-- template responsive and reduced-motion rules.
-
-The replaceable app body remains between `APP:BEGIN` and `APP:END`.
+Preserve the template design tokens, focus and reduced-motion rules, `AppToast`, `AppConfirm` and the Help dialog. Keep the editable workspace between `APP:BEGIN` and `APP:END`.
 
 ## 10. Initial state
 
-The initial page makes the first action obvious:
+Show a single short description above the file picker. On desktop, show the **完全ローカル処理 / Fully local processing** badge and one drop area with **PDFをここにドロップ / Drop a PDF here**. On phones, omit the badge and drop instructions. Both layouts have a single **PDFを選択 / Choose PDF** button and a visible one-file, 100 MB limit (100 MiB as enforced by the input guard).
 
-```text
-PDFに記入・署名
-
-PDFをここにドロップ
-または端末からPDFを選択
-
-[PDFを選択]
-
-PDF · 最大100 MB · 1ファイル
-```
-
-Do not show a blank workspace or developer terminology.
+The picker must be keyboard accessible without redundant focus stops. Opening a PDF hides the entire introduction and file picker. Confirming **PDFを閉じる / Close PDF** restores them. Canceling leaves the PDF and its edits in place.
 
 ## 11. Viewer foundation
 
@@ -234,7 +208,9 @@ Desktop viewer:
 
 Smartphone viewer:
 
-- keep page controls immediately adjacent to the preview,
+- keep page, zoom and fit controls in one row above the preview, with Close beside the filename,
+- underline the active editing tool and provide arrows and horizontal swiping for tools that do not fit,
+- preserve left/right, Home and End keyboard navigation,
 - stack the viewer intentionally rather than merely shrinking desktop,
 - show thumbnails as a horizontal rail below the preview,
 - no page-level horizontal overflow,
@@ -268,7 +244,7 @@ Coordinate conversion must explicitly account for:
 
 Changing zoom must never change saved PDF-space geometry.
 
-## 13. Editing tools targeted for v1.0
+## 13. Editing tools
 
 - Select
 - Text
@@ -304,7 +280,7 @@ Changing zoom must never change saved PDF-space geometry.
 - Japanese / English / numbers / common symbols.
 - Multiline support.
 - Default 12 pt.
-- Range approximately 8–48 pt.
+- Font size from 8 to 200 pt.
 - Plain text only for v1.0; no rich-text editor.
 
 ### Date
@@ -323,6 +299,9 @@ Supported presets may include `YYYY/MM/DD`, `YYYY-MM-DD`, `MM/DD/YYYY`, and `DD/
 - Automatic whitespace crop.
 - Black and blue at minimum.
 - Optional opt-in local reuse.
+- While the signature or initials dialog is open, preserve completed strokes and their proportions when the canvas resizes or the device rotates. Allow new strokes anywhere on the resized pad.
+- In **描く / Draw**, **1画戻す / Undo stroke** or Ctrl/Cmd+Z removes the last stroke without touching the PDF history. Disable the button when the pad is empty. **消去 / Clear** clears the active tab.
+- **使用する / Use** places the result. Closing the dialog without using it discards the draft.
 
 ### Signature / stamp images
 
@@ -344,13 +323,13 @@ Use plain language such as:
 
 Position supported field controls with the bundled PDF.js point-transform API, shared with added overlays. Preserve PDF-space rectangles at all four page rotations, cropped origins, fractional zoom, and non-default user units. Opening a form and switching language must not throw or change field values.
 
-Provide natural HTML controls where practical and allow Tab navigation.
+Provide natural HTML controls where practical. **前の入力欄 / Previous field** and **次の入力欄 / Next field** continue from the last focused field even when pressing a button moves focus away from that field. Skip read-only fields and support movement across pages. Tab and Shift+Tab leave the form at its last and first focusable fields respectively.
 
 Existing signature fields are visual guidance only. Do not pretend a visual Browser Kitty signature becomes a cryptographic signed field.
 
 ## 15. Undo / Redo
 
-Target v1.0 undo scope:
+Document history includes:
 
 - add/remove overlay,
 - move,
@@ -359,7 +338,7 @@ Target v1.0 undo scope:
 - style changes,
 - form-field value changes.
 
-Keep up to 100 operations.
+Keep up to 100 document operations. Undoing strokes in the drawing dialog is separate from this history.
 
 For reversible deletion, prefer the canonical template toast with Undo instead of a confirmation dialog.
 
@@ -367,9 +346,7 @@ Use `AppConfirm` for destructive actions such as replacing an edited document, c
 
 ## 16. Keyboard support
 
-Target v1.0:
-
-- `Ctrl/Cmd + Z`: Undo
+- `Ctrl/Cmd + Z`: Undo in the editor, or remove the last stroke in the open drawing pad
 - `Ctrl/Cmd + Shift + Z`: Redo
 - `Ctrl/Cmd + Y`: Redo
 - `Ctrl/Cmd + D`: duplicate selected overlay on the same page when not typing
@@ -394,13 +371,17 @@ application-filled.pdf
 
 The output filename must be editable before download. Unsafe filename characters must be sanitized and `.pdf` kept predictable.
 
-Do not overwrite the source PDF silently.
+Use **PDFを保存 / Save PDF** on desktop or **保存 / Save** in the phone action bar to review the filename, field warnings and save options. **PDFを作成 / Create PDF** generates the result. The final **PDFを保存 / Save PDF** starts the download; creation alone must not mark the document as saved. Do not silently overwrite the source PDF.
 
-### v0.5.0 implementation
+### Earlier export formats (historical)
+
+The current handling of built-in fields and added text is specified in sections 18 and 19.
+
+#### v0.5.0 implementation
 
 v0.5.0 uses the already-embedded PDF.js save path rather than introducing a second PDF engine. Browser Kitty overlay items are converted to transparent appearance bitmaps and stored as standard PDF Stamp annotations when `saveDocument()` creates the output PDF. This keeps the original page content intact and allows Japanese text, marks, signatures, initials, and imported images to share one local export path.
 
-### v0.6.0 form implementation
+#### v0.6.0 form implementation
 
 v0.6.0 keeps PDF.js as the single PDF engine. Supported `Widget` annotations are read with `getAnnotations()` and represented with Browser Kitty-owned HTML controls positioned through the same PDF.js viewport coordinate conversion used by the editor. User-facing UI says that the PDF has fillable fields rather than exposing `AcroForm` as primary terminology.
 
@@ -408,32 +389,27 @@ Changed form values are written to PDF.js `AnnotationStorage` and saved through 
 
 When **Flatten entered values** is ON, Browser Kitty creates a self-contained visual Stamp appearance for each supported non-signature field at the original widget rectangle and saves the original widget with `noView` / `noPrint`. Signature widgets are hidden without adding an empty replacement; any Browser Kitty visual signature is exported separately as its own Stamp annotation. This makes the completed output visually fixed and non-interactive in normal viewers without rasterizing the whole PDF page. The underlying AcroForm dictionaries are not physically removed in v0.6.0, so this is explicitly a visual/non-interactive flattening strategy rather than structural form deletion.
 
-v1.0 may further harden the output representation if cross-viewer regression testing shows a need to move Browser Kitty overlays from appearance annotations into page content streams or to remove form objects structurally.
-
 ## 18. Form flattening
 
-When supported existing PDF form fields are present, the save flow provides:
+Offer **入力内容を固定する / Fix entered form content**, on by default, for PDFs with supported form fields. This setting affects the PDF's built-in fields, not text, marks, signatures or images added with the editing tools.
 
-- **入力内容を固定する / Flatten entered values** — default ON.
+- On: draw a fixed appearance for supported non-signature fields and hide the original widgets from viewing and printing. Respect each widget’s orientation on rotated pages; do not apply the page rotation twice. This is visual flattening, not structural removal or redaction. Shrink field text to fit where possible. If it still overflows, stop export and let the user shorten the value or disable this option.
+- Off: preserve interactive fields where the source PDF and PDF.js support it. Japanese values may be invisible in some viewers.
 
-ON produces a completed visual PDF by writing the current supported field appearance as a self-contained Stamp annotation and saving the original widget as non-viewable/non-printing. v0.6.0 does not physically remove the AcroForm field dictionaries.
+### Save review
 
-OFF preserves editable supported form fields through PDF.js where technically safe.
+- List actionable issues with page and field labels. Show at most five rows at a time with navigation to the remaining results.
+- **必須・未入力 / Required**: group repeated widgets of the same field by type and name. Skip hidden, read-only and signature fields. Missing required values do not block creation.
+- **枠外 / Doesn’t fit**: while fixing form content, report text and choice values that still overflow after sizing. Block creation until they fit or the setting is off. Identify read-only fields without making them editable.
+- Selecting a row returns to the corresponding field, including on a different page. Recheck the values on the next save attempt. Preserve the filename and both save choices during this round trip in the current document only. Never carry them over to a replacement PDF or persist them to browser storage.
 
-Browser Kitty-added text/signatures/images are always self-contained in the exported PDF. v0.6.0 currently stores them as standard PDF Stamp annotations; v1.0 may harden this representation after cross-viewer regression testing.
+## 19. Added text and cross-viewer checks
 
-## 19. Japanese font requirements
-
-If Browser Kitty exports editable/vector text using a PDF font, that export must not rely on an operating-system font being available. If a milestone exports Browser Kitty overlay text as a self-contained appearance image instead, the generated PDF must contain all pixels needed to render the text without a font dependency.
-
-Any chosen export font must be:
-
-- redistributable,
-- embedded locally,
-- Japanese capable,
-- compatible with the single-HTML build.
-
-Subset embedded glyphs when practical to control output size.
+- Show **追加した文字の見た目を保つ / Keep added text visible** only for nonblank **文字 / Text** or **日付 / Date** additions that contain characters outside the supported WinAnsi set. It defaults to on, independently of form flattening.
+- On: render each affected item as a transparent Stamp annotation with its own appearance, using local fonts. Include the whole item when scripts are mixed. Do not rasterize the page, unrelated text or existing form fields through this option. Preview and export use the same layout rules in page coordinates, including wrapping, shrinking and page rotation. If text cannot fit or no usable image can be generated, stop rather than silently losing text; preserve edits for retry.
+- For these image appearances, normalize newlines and expand each tab to four spaces. Limit each item to 16,384 UTF-16 code units after normalization; wrapping and fitting stop at a 3.5 pt minimum. Render at up to 4× with a 4,096-pixel side limit, roughly 4 megapixels per item and 24 million pixels in total per export. Reject a blank image or an exceeded limit rather than dropping the item.
+- Off: keep FreeText annotations and warn that some viewers may omit them on screen or in print. Ordinary supported Latin text and numeric dates remain FreeText in either mode. Marks and newly drawn signatures and initials retain their vector Ink path. Imported images remain raster stamps.
+- Any future bundled font must be redistributable and embedded in the standalone HTML. The app does not download fonts. Missing device glyphs may still produce incorrect output. Image appearances are not ordinary searchable or editable text. Original strings can remain as alternative text in tagged PDFs. Neither this option nor form fixing redacts data. Check another viewer and print preview with annotations enabled. A successful reopen in this app alone does not establish print fidelity.
 
 ## 20. Application states
 
@@ -490,25 +466,19 @@ Switching language does not reload the PDF or page.
 
 User PDF contents and user-entered text are never translated automatically.
 
-The language button displays the destination language code: **EN** in Japanese mode and **JA** in English mode, with a descriptive accessible name. Keep the accurate **完全ローカル処理 / Fully local processing** badge and display `vMAJOR.MINOR.PATCH` from canonical app metadata.
+The language button displays the destination language code: **EN** in Japanese mode and **JA** in English mode, with a descriptive accessible name.
 
 ## 24. Help dialog
 
-Use the current template help dialog in the upper-right header.
+The upper-right **?** opens **使い方と注意事項 / How to use & notes**. Match desktop and phone instructions to the visible controls. Cover placement, stroke undo, field review, signing and download, privacy, optional on-device signature storage and deletion, loss of unsaved edits, file limits, unsupported PDFs and the limits of visual signatures and Japanese text export.
 
-It must contain current behavior only:
+End with a collapsible **アプリ情報 / About this app** section. Show the app version, MIT License and UTC build time, with the full MIT text and the bundled PDF.js version and Apache License 2.0 text available offline. Derive the versions and build time from the app metadata and build manifest.
 
-- how to open/use the PDF,
-- local processing/privacy,
-- current milestone limits,
-- password/size/device limitations,
-- later signing terminology when signing exists.
-
-The dialog must remain fully scrollable on narrow/short smartphone screens.
+Keep the close button visible while the body scrolls, even on short phones with license text expanded. Support keyboard access, Escape and backdrop dismissal. Closing Help must not discard PDF edits.
 
 ## 25. Technical architecture
 
-Expected v1.0 structure:
+Application structure:
 
 ```text
 PDF file
@@ -601,9 +571,11 @@ The builder must embed that exact SVG for both:
 
 Common template infrastructure under `scripts/`, `components/`, `schemas/`, and `.github/` should stay aligned with the current template unless an app-specific technical need is documented.
 
+After a pull request merges into `main`, the release workflow checks out the merge commit, runs the repository checks, and uses `v` plus the version in `app.config.json` as the release tag. A tag at another commit or an existing release is skipped. The two assets use the filenames `index.html` and `index.self-extract.html` with display labels `pdf-fill-sign.html` and `pdf-fill-sign.self-extract.html`.
+
 ## 31. Repository assets for formal release
 
-At v1.0.0 prepare at minimum:
+Keep at minimum:
 
 ```text
 assets/favicon.svg
@@ -641,7 +613,11 @@ Maintain non-sensitive fixtures covering at least:
 
 Fixtures must not contain real personal or confidential information.
 
-# Development plan
+## 33. v1.1.0 acceptance checks
+
+Use synthetic data. In both languages, verify the drawing and save workflows on desktop and phone layouts. Exercise all combinations of form fixing and text preservation, including mixed-script text, the warning when preservation is off, and a field on a different page. Confirm a replacement PDF does not inherit the previous document’s save draft. See [Offline verification](VERIFY_OFFLINE.md) for the manual checks.
+
+# Historical development plan
 
 ## v0.1.0 — PDF Foundation
 

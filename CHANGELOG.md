@@ -1,9 +1,22 @@
 # Changelog
 
-## 1.0.6 - Unreleased
+## 1.1.0
+
+- Add **Keep added text visible**. By default, save each Text or Date item containing characters outside WinAnsi as an image, independently of form settings. Ordinary Latin text stays as text. Turning the option off restores the previous FreeText behavior and shows a display and print warning.
+- Keep handwriting intact when the screen rotates. **Undo stroke** and Ctrl/Cmd+Z remove one stroke at a time from signatures and initials without undoing PDF edits.
+- Let users jump from the save dialog to empty required fields or entries that do not fit, including on other pages. Preserve the file name and save options during corrections. Empty required fields are advisory; overflow blocks a fixed-form export until resolved.
+- Keep fixed form values aligned with their fields on rotated pages.
+- Keep the active tool underlined and provide arrows when the tools do not fit. Skip hidden controls during keyboard navigation. On phones, move Close beside the file name to give page and zoom controls more room.
+- Simplify the header and PDF picker. Keep desktop drag and drop, and show the file picker without drop instructions on phones.
+- Move version information to the desktop footer and **About this app** in Help. Include the UTC build time and offline MIT and PDF.js license texts.
+- Make Previous field and Next field continue from the last focused form field, skipping read-only fields and keeping Tab exits intact.
+- Preserve focus when toggling checkboxes or radio controls. Keep the signature and save dialogs open when selecting an image or using the keyboard to change settings.
+- Update the Japanese and English guides, offline checks and screenshots to cover the two-step PDF download, visual signatures and the two separate save options.
+- Adjust the favicon framing.
+
+## 1.0.6 - 2026-11-19
 
 - Fix the release-on-merge workflow failing when no version tag exists yet (PowerShell null output from `git tag --list`).
-
 - Refuse to flatten form text when it cannot fit instead of truncating entered lines; automatically reduce font size when possible.
 - Avoid painting an invented white form background or border when the source widget provides neither; retain explicit widget colors where provided.
 - Warn on detected digital signatures before saving a modified PDF.
@@ -13,7 +26,7 @@
 - Add source-level PDF export regressions and a Chromium PDF download/reopen smoke test to CI. Cross-viewer form comparisons remain recommended.
 - Keep resize handles inside the page even near narrow margins and on small or rotated PDF pages.
 - Expand Chromium end-to-end checks to cover editable and flattened form exports (text + checkbox), vector marks, drawn signatures, and image stamps after saving and reopening.
-- Use a short, distinct heading and description on desktop; before opening a PDF, phones show just the short description. Hide the entire introduction and local-processing badge while a PDF is open, and restore them when it closes. On phone screens, the header scrolls with the document while the bottom action bar stays fixed.
+- Hide the introduction while a PDF is open and restore it when the document closes. On phones, let the header scroll with the document while keeping the bottom action bar fixed.
 - Keep PDF navigation, zoom, Fit, and Close on one phone-sized control row by using accessible icon buttons for Fit and Close, including 320px screens.
 - Replace the oversized Close PDF document icon with a compact cross and align the desktop button with the rest of the toolbar; keep the full accessible label on phones.
 - Use a red close cross on desktop and phones. Always confirm closing a PDF, including unchanged documents; use a red Close PDF confirmation action and retain the distinct unsaved-edits warning.
@@ -24,17 +37,12 @@
 
 - Keep the header version badge visible at narrow widths by truncating only the app title.
 - Remove redundant language-switching instructions from Japanese and English Help. Preserve the adjacent state-retention, accessibility, and dialog guidance where present.
-
-
-## Unreleased
-
 - Hide the informational footer in the existing phone layout while preserving functional actions and the wider-screen footer.
 - Standardize the English local-processing badge as “Fully local processing”, preserving the Japanese label.
 
-- Clarify Japanese and English help by removing internal layout, implementation, and audit commentary while preserving usage guidance and cautions.
-
 ## 1.0.4 - 2026-10-10
 
+- Clarify Japanese and English help by removing internal layout, implementation, and audit commentary while preserving usage guidance and cautions.
 - Keep the background document stationary while any modal dialog is open; closing it restores normal scrolling.
 
 ## [1.0.3] - 2026-10-10
@@ -55,7 +63,7 @@
 - Keep entered form values when switching languages; show EN / JA as the destination-language button labels with descriptive accessible names. Retain the local-processing badge.
 - Add regressions against the exact embedded PDF.js viewport implementation and run them for source, root, readable, and self-extract artifacts.
 
-## Unreleased
+## Earlier maintenance and editing improvements (included by 1.0.4)
 
 - Align the Pages test runtime with PR validation and previews by explicitly selecting Node 24. This fixes a build-only failure in the host `DecompressionStream` behavior assertion on the runner's default Node 22; PDF behavior and strict gzip integrity checks are unchanged.
 

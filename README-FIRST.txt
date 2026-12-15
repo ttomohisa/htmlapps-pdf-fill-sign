@@ -1,18 +1,32 @@
-Single HTML App Template
-========================
+PDF Fill & Sign / PDF記入・署名
+================================
 
-1. Read README.ja.md.
-2. Rewrite APP_SPEC.md for the new application.
-3. Update app.config.json and replace `assets\favicon.svg` with the application icon. The build uses that one file for both the browser favicon and upper-left app icon.
-4. Inspect components/ and reuse generic patterns where they fit: Undo toast for reversible actions, confirmation dialog for irreversible/high-risk actions, compact popover menus, preset/custom numeric settings, async source guards, the mobile bottom bar for persistent smartphone navigation/actions, and webrtc-qr-pairing.html for fully serverless same-LAN browser pairing. For the WebRTC component, also copy the pinned assets from examples/dependencies.webrtc-qr.json. For long 3-5 group smartphone tools, prefer mobile page tabs over one long stacked page.
-5. Give the repository to the coding LLM and tell it to read AGENTS.md first.
-6. If you add or change dependencies, sync dependencies.lock.json with scripts\sync-dependency-lock.ps1; use scripts\update-dependency.ps1 for reviewed upgrades.
-7. If the app exports files, make the output filename user-editable before export.
-8. Run build-standalone.bat on Windows. It runs scripts\check-powershell-syntax.ps1 before the build; fix parser or encoding failures instead of bypassing them.
-9. Review dist\build-size-report.json, then open dist\index.html and dist\index.self-extract.html directly and test both with the network disabled. On smartphones, also verify the help dialog can scroll to its final item.
+日本語
+1. pdf-fill-sign.html またはGitHub ReleasesのHTMLをブラウザーで開き、
+   「PDFを選択」を押します。
+2. 入力欄に直接記入するか、「文字」「署名」などで項目を追加します。
+3. 「PDFを保存」（スマホでは「保存」）でファイル名を確認し、
+   「PDFを作成」→「PDFを保存」の順に押します。自動保存はありません。
+4. 日本語などを追加したときは「追加した文字の見た目を保つ」が既定で
+   オンです。該当する項目は画像になり、文字としては検索・編集できません。
+   提出前に注釈の表示・印刷を有効にし、保存したPDFを確認してください。
 
-Do not edit either generated HTML in dist\ manually.
+署名は手書きの線や画像です。証明書を使う電子署名には対応しません。
+操作方法は右上の「？」と README.ja.md、バージョンとライセンスは
+「？」→「アプリ情報」で確認できます。
 
-WebRTC readiness
+English
+1. Open pdf-fill-sign.html or either HTML file from GitHub Releases in
+   your browser and select Choose PDF.
+2. Fill existing fields or add items using Text, Signature or another tool.
+3. Choose Save PDF (Save on phones), check the file name, then choose
+   Create PDF followed by Save PDF. Your edits are not saved automatically.
+4. “Keep added text visible” is on by default for added Japanese text.
+   Affected items become images that cannot be searched or edited as text.
+   Check the saved copy and print preview with annotations enabled.
 
-For custom WebRTC DataChannel layouts, set readyChannelLabel to a reliable control channel and wait for onConnected rather than raw PeerConnection connected.
+Signatures are visual marks, not certificate-based digital signatures.
+See ? and README.md for instructions, or ? > About this app for version
+and license details.
+
+Both standalone HTML variants can run offline. PDFs and edits stay local.

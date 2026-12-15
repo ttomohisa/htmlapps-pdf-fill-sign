@@ -36,7 +36,7 @@ function contextForFields(field) {
     ['function formChoiceDisplay(', 'function layoutFlattenedFormText('],
     ['function layoutFlattenedFormText(', 'async function createFlattenFormAnnotations(']
   ])vm.runInContext(functions(a,b),sandbox);
-  return {calls,run:()=>vm.runInContext('formFieldToBitmap(field)',Object.assign(sandbox,{field}))};
+  return {calls,sandbox,canvas,run:()=>vm.runInContext('formFieldToBitmap(field)',Object.assign(sandbox,{field}))};
 }
 test('flattening fits all multiline text instead of silently omitting trailing lines',async()=>{
   const f={id:'id',fieldType:'Tx',multiLine:true,rect:[0,0,200,30],
@@ -52,6 +52,29 @@ test('unfittable input fails safely instead of exporting a partial value',async(
   const {run}=contextForFields(f);
   await assert.rejects(run(),/FORM_TEXT_OVERFLOW/);
 });
+test('fixed form values retain widget orientation, independent of the page rotation', async () => {
+  for (const pageRotation of [0, 90, 180, 270]) {
+    for (const rotation of [0, 90, 180, 270]) {
+      const rect = rotation % 180 ? [22, 47, 45, 192] : [22, 47, 167, 70];
+      const field = {id:'id', fieldType:'Tx', pageIndex:1, rect, rotation, value:'Review-A', fontSize:12};
+      const {sandbox, canvas, calls} = contextForFields(field);
+      Object.assign(sandbox, {
+        PDFJS_EDITOR_PREFIX:'pdfjs_internal_editor_', createImageBitmap(){},
+        state:{pdf:{getPage:async()=>({rotate:pageRotation})}, pdfjs:{}, formOrder:['id']},
+        ensureAllFormFieldsScanned:async()=>{}, formFieldById:()=>field
+      });
+      vm.runInContext(functions('async function createFlattenFormAnnotations(', 'function captureFormStorage('), sandbox);
+      const [{value}] = await vm.runInContext('createFlattenFormAnnotations()', sandbox);
+      assert.deepEqual(Array.from(value.rect), rect);
+      assert.equal(value.rotation, rotation, 'Page rotation is already applied by the viewer');
+      assert.deepEqual([canvas.width, canvas.height], [290, 46], 'Widget rotation sets the drawing axes');
+      const painted = calls.find(call=>call.type==='fillText');
+      assert.equal(painted.text, 'Review-A');
+      assert.equal(parseFloat(painted.font),12);
+    }
+  }
+});
+
 test('transparent PDF widgets are not repainted as opaque white rectangles',async()=>{
   const f={id:'id',fieldType:'Tx',rect:[0,0,110,25],value:'Hello',fontSize:12};
   const {calls,run}=contextForFields(f);
@@ -193,4 +216,77 @@ test('digitally signed PDFs show a localized warning in the export dialog',()=>{
   assert.match(source,/\$\('#existingSignatureWarning'\)\.hidden = !state\.hasExistingSignatures/);
   assert.match(source,/existingSignatureWarning: 'このPDFにはデジタル署名が含まれています/);
   assert.match(source,/existingSignatureWarning: 'This PDF contains digital signatures/);
+});
+
+function textExportFixture({ rotation = 0, visible = true } = {}) {
+  const draws = [], canvases = [], closed = [];
+  const viewport = { convertToViewportPoint: (x,y) => rotation % 180 ? [y + 10,x - 30] : [x - 30,500 - y] };
+  const item = { id:'cjk', type:'text', content:'日A本\n2月', color:'#1456a0', fontSize:12, pageIndex:1,
+    x:45,y:60,width:rotation % 180 ? 36 : 120,height:rotation % 180 ? 120 : 36 };
+  const state = {pdf:{getPage:async()=>({rotate:rotation,getViewport:()=>viewport})},pdfjs:{},overlays:[item]};
+  const sandbox = vm.createContext({state, OVERLAY_FONT:'Arial, sans-serif', PDFJS_EDITOR_PREFIX:'pdfjs_internal_editor_',
+    document:{createElement(kind){
+      assert.equal(kind,'canvas');
+      const ctx={
+        measureText(str){return {width:[...str].length * parseFloat(this.font) * .8};},
+        scale(){}, fillText(text,x,y){draws.push({text,x,y,color:this.fillStyle});},
+        getImageData(){return {data: new Uint8ClampedArray([0,0,0,visible?255:0])};}
+      };
+      const canvas={getContext:()=>ctx}; canvases.push(canvas); return canvas;
+    }},
+    canvasToImageBitmap:async canvas=>({width:canvas.width,height:canvas.height,close(){closed.push(true);}})
+  });
+  for(const [a,b] of [
+    ['function colorToRgbBytes(', 'function createStraightInkLine('],
+    ['function viewportRectFromPdfRectForExport(', 'function viewportPathToPdf('],
+    ['function textToFreeTextEntry(', 'async function overlayToBitmap('],
+    ['async function createExportAnnotations(', 'async function generateCompletedPdf(']
+  ])vm.runInContext(functions(a,b), sandbox);
+  return {item,state,draws,canvases,closed,run:code=>vm.runInContext(code,sandbox)};
+}
+test('only non-WinAnsi additions use a transparent Stamp; explicit opt-out keeps FreeText',async()=>{
+  for (const rotation of [0,90,180,270]) {
+    const {state,draws,item,run}=textExportFixture({rotation});
+    state.overlays.push({...item,id:'latin',content:'René – € 25'}, {...item,id:'day',type:'date',content:'2026年12月'});
+    const before=JSON.stringify(state.overlays);
+    const entries = await run('createExportAnnotations()');
+    assert.deepEqual(Array.from(entries,({value})=>value.annotationType),[13,3,13]);
+    assert.equal(entries[1].value.value,'René – € 25');
+    const {value,key}=entries[0];
+    assert.equal(value.bitmapId,key);
+    assert.equal(value.accessibilityData?.type,'Figure');
+    assert.equal(value.accessibilityData?.alt,item.content);
+    assert.equal(value.pageIndex,1);
+    assert.deepEqual(Array.from(value.rect),[45,60,45+item.width,60+item.height]);
+    assert.equal(value.rotation,rotation);
+    assert.equal(value.bitmap.width,480);
+    assert.equal(value.bitmap.height,144);
+    assert.deepEqual(draws.map(d=>d.text),['日A本','2月','2026年12月']);
+    assert.ok(draws.every(d=>d.color==='#1456a0'));
+    assert.ok(draws[1].y>draws[0].y);
+    const legacy = await run('createExportAnnotations(false)');
+    assert.deepEqual(Array.from(legacy,({value})=>value.annotationType),[3,3,3]);
+    assert.equal(legacy[0].value.value,item.content);
+    assert.equal(JSON.stringify(state.overlays),before);
+  }
+});
+test('appearance fitting keeps graphemes, blank lines and the final line without clipping',async()=>{
+  const {item,draws,run}=textExportFixture();
+  Object.assign(item,{width:40,height:48,content:'Aか\u3099Bか\u3099C\n\n終わり'});
+  await run('createExportAnnotations()');
+  assert.equal(draws.map(d=>d.text).join(''),item.content.replaceAll('\n',''));
+  assert.ok(draws.every(d=>!d.text.startsWith('\u3099')));
+  assert.ok(draws.at(-1).y<=48);
+});
+test('failed or empty added text appearance stops saving; earlier bitmaps are released',async()=>{
+  const blank=textExportFixture({visible:false});
+  await assert.rejects(blank.run('createExportAnnotations()'),/TEXT_APPEARANCE_FAILED/);
+  const large=textExportFixture();
+  large.state.overlays.push({...large.item,id:'long',content:'日本語'.repeat(500),width:20,height:12});
+  await assert.rejects(large.run('createExportAnnotations()'),/ADDED_TEXT_OVERFLOW/);
+  assert.deepEqual(large.closed,[true]);
+  const huge=textExportFixture();
+  huge.item.width=100000;
+  await assert.rejects(huge.run('createExportAnnotations()'),/TEXT_APPEARANCE_FAILED/);
+  assert.equal(huge.draws.length,0);
 });

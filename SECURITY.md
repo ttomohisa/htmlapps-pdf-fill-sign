@@ -18,9 +18,9 @@ Include:
 
 ## Trust model
 
-The default template is a static browser application with no backend. Its primary protections are:
+PDF Fill & Sign is a static browser application with no backend. Its primary protections are:
 
-- No ordinary runtime CDN/API connection (`connect-src 'none'`). Optional peer-to-peer WebRTC must be explicit in the product specification and must not introduce hidden signaling/STUN/TURN services.
+- Runtime connections are blocked (`connect-src 'none'`). The PDF tools do not use WebRTC.
 - Explicitly pinned and embedded third-party files.
 - Committed `dependencies.lock.json` tarball SHA-256 values verified before embedding.
 - SHA-256 records in the generated dependency manifest.
@@ -29,18 +29,21 @@ The default template is a static browser application with no backend. Its primar
 
 A generated HTML file is executable code. Distribute it through a trusted channel and verify hashes for high-trust workflows.
 
-If an app uses `components/webrtc-qr-pairing.html`, treat the paired browser as an explicit data recipient. “No server upload” does not mean “data never leaves this device.” Keep the manual signaling and `iceServers: []` boundary visible in the UI/help text, and do not silently add STUN/TURN later.
+PDFs, images and edits stay in the browser. A file name and export choices held during a field correction are not autosaved. Signatures and initials are stored in IndexedDB only when the user selects **Save on this device**. Use **Delete saved** to remove them from the current browser. It does not remove signatures from exported files.
+
+**This is not a redaction tool.** Fixing form values hides the original widgets without removing the underlying form data. Preserving added text as images may leave alternative text in the PDF. A visual signature does not authenticate the signer. Editing a digitally signed PDF may invalidate its signature.
 
 ## Input files
 
-Applications created from this template may parse untrusted local files. Implementations should:
+Treat local files, including PDF field names and labels, as untrusted input:
 
 - Validate type, size, and structure before expensive processing.
+- Render field labels as text, not HTML. Do not include entered values in the save review list.
 - Avoid unbounded allocation or recursion.
 - Handle malformed data without exposing stack traces to users.
 - Release Blob URLs, workers, canvas resources, and large buffers.
 - Make destructive transformations reversible where practical.
-- Never upload a selected file unless the product explicitly requires it and the user is clearly informed.
+- Never upload selected files or form data.
 
 ## Dependency review
 
