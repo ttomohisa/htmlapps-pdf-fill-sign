@@ -181,43 +181,17 @@ Help copy must state that the tool places visual content into PDFs and does not 
 
 ## 9. Main UI contract
 
-- Hide only the informational app footer at the existing 640px mobile breakpoint. Preserve functional navigation/action bars, their safe-area clearance, and the wider-screen footer. The existing landscape-phone mode (up to 900px wide and 500px high) also hides the informational footer.
+Use the standard Browser Kitty application shell. Keep the app icon from `assets/favicon.svg`, the localized name, the language switcher and the Help button in the header. Do not repeat the app name, subtitle or version in a second heading or header badge. The desktop header stays visible while scrolling; the phone header scrolls with the page.
 
-Use the current `htmlapps-template` application shell rather than creating a separate visual system.
+The desktop footer shows the version from app metadata, MIT License and a link to this repository. The GitHub link opens a separate tab only when the user follows it. Neither the link nor any license text may trigger a background request. Hide the informational footer at widths up to 640 px and on landscape phones up to 900 × 500 px. Keep the phone's functional action bar and safe-area padding.
 
-Required template conventions include:
-
-- `app-header` / `header-inner`,
-- canonical `brand-mark` using `assets/favicon.svg`,
-- `version-badge`,
-- compact language switcher,
-- compact help icon,
-- `page-intro`,
-- `local-badge`,
-- `workspace` / template design tokens,
-- canonical `AppToast`,
-- canonical `AppConfirm`,
-- template help-dialog behavior,
-- template responsive and reduced-motion rules.
-
-The replaceable app body remains between `APP:BEGIN` and `APP:END`.
+Preserve the template design tokens, focus and reduced-motion rules, `AppToast`, `AppConfirm` and the Help dialog. Keep the editable workspace between `APP:BEGIN` and `APP:END`.
 
 ## 10. Initial state
 
-The initial page makes the first action obvious:
+Show a single short description above the file picker. On desktop, show the **完全ローカル処理 / Fully local processing** badge and one drop area with **PDFをここにドロップ / Drop a PDF here**. On phones, omit the badge and drop instructions. Both layouts have a single **PDFを選択 / Choose PDF** button and a visible one-file, 100 MB limit (100 MiB as enforced by the input guard).
 
-```text
-PDFに記入・署名
-
-PDFをここにドロップ
-または端末からPDFを選択
-
-[PDFを選択]
-
-PDF · 最大100 MB · 1ファイル
-```
-
-Do not show a blank workspace or developer terminology.
+The picker must be keyboard accessible without redundant focus stops. Opening a PDF hides the entire introduction and file picker. Confirming **PDFを閉じる / Close PDF** restores them. Canceling leaves the PDF and its edits in place.
 
 ## 11. Viewer foundation
 
@@ -304,7 +278,7 @@ Changing zoom must never change saved PDF-space geometry.
 - Japanese / English / numbers / common symbols.
 - Multiline support.
 - Default 12 pt.
-- Range approximately 8–48 pt.
+- Font size from 8 to 200 pt.
 - Plain text only for v1.0; no rich-text editor.
 
 ### Date
@@ -344,7 +318,7 @@ Use plain language such as:
 
 Position supported field controls with the bundled PDF.js point-transform API, shared with added overlays. Preserve PDF-space rectangles at all four page rotations, cropped origins, fractional zoom, and non-default user units. Opening a form and switching language must not throw or change field values.
 
-Provide natural HTML controls where practical and allow Tab navigation.
+Provide natural HTML controls where practical. **前の入力欄 / Previous field** and **次の入力欄 / Next field** continue from the last focused field even when pressing a button moves focus away from that field. Skip read-only fields and support movement across pages. Tab and Shift+Tab leave the form at its last and first focusable fields respectively.
 
 Existing signature fields are visual guidance only. Do not pretend a visual Browser Kitty signature becomes a cryptographic signed field.
 
@@ -394,7 +368,7 @@ application-filled.pdf
 
 The output filename must be editable before download. Unsafe filename characters must be sanitized and `.pdf` kept predictable.
 
-Do not overwrite the source PDF silently.
+Use **PDFを保存 / Save PDF** on desktop or **保存 / Save** in the phone action bar to review the filename and available form settings. **PDFを作成 / Create PDF** generates the result. The final **PDFを保存 / Save PDF** starts the download; creation alone must not mark the document as saved. Do not silently overwrite the source PDF.
 
 ### v0.5.0 implementation
 
@@ -412,28 +386,17 @@ v1.0 may further harden the output representation if cross-viewer regression tes
 
 ## 18. Form flattening
 
-When supported existing PDF form fields are present, the save flow provides:
+Offer **入力内容を固定する / Fix entered form content**, on by default, for PDFs with supported form fields. This setting affects the PDF's built-in fields, not text, marks, signatures or images added with the editing tools.
 
-- **入力内容を固定する / Flatten entered values** — default ON.
+- On: draw a fixed appearance for supported non-signature fields and hide the original widgets from viewing and printing. This is visual flattening, not structural removal or redaction. Shrink field text to fit where possible. If it still overflows, stop export and let the user shorten the value or disable this option.
+- Off: preserve interactive fields where the source PDF and PDF.js support it. Japanese values may be invisible in some viewers.
+- Warn about missing required fields without blocking export.
 
-ON produces a completed visual PDF by writing the current supported field appearance as a self-contained Stamp annotation and saving the original widget as non-viewable/non-printing. v0.6.0 does not physically remove the AcroForm field dictionaries.
+## 19. Japanese text and cross-viewer checks
 
-OFF preserves editable supported form fields through PDF.js where technically safe.
+**文字 / Text** and **日付 / Date** additions use PDF FreeText annotations. The app does not embed a Japanese font for these annotations. Japanese additions can appear in this app but be missing in another PDF viewer or in print. Explain this in Help and both READMEs. Show a non-blocking save warning when added text or dates contain characters outside WinAnsi, without changing the export format. Check the saved PDF in the intended viewer and print preview; do not treat a successful reopen in this app as proof of cross-viewer fidelity. Fixing the built-in form fields does not change these annotations.
 
-Browser Kitty-added text/signatures/images are always self-contained in the exported PDF. v0.6.0 currently stores them as standard PDF Stamp annotations; v1.0 may harden this representation after cross-viewer regression testing.
-
-## 19. Japanese font requirements
-
-If Browser Kitty exports editable/vector text using a PDF font, that export must not rely on an operating-system font being available. If a milestone exports Browser Kitty overlay text as a self-contained appearance image instead, the generated PDF must contain all pixels needed to render the text without a font dependency.
-
-Any chosen export font must be:
-
-- redistributable,
-- embedded locally,
-- Japanese capable,
-- compatible with the single-HTML build.
-
-Subset embedded glyphs when practical to control output size.
+Keep any future font dependency redistributable, Japanese-capable and embedded in the standalone HTML. Do not fetch a font at runtime.
 
 ## 20. Application states
 
@@ -490,21 +453,15 @@ Switching language does not reload the PDF or page.
 
 User PDF contents and user-entered text are never translated automatically.
 
-The language button displays the destination language code: **EN** in Japanese mode and **JA** in English mode, with a descriptive accessible name. Keep the accurate **完全ローカル処理 / Fully local processing** badge and display `vMAJOR.MINOR.PATCH` from canonical app metadata.
+The language button displays the destination language code: **EN** in Japanese mode and **JA** in English mode, with a descriptive accessible name.
 
 ## 24. Help dialog
 
-Use the current template help dialog in the upper-right header.
+The upper-right **?** opens **使い方と注意事項 / How to use & notes**. Match desktop and phone instructions to the visible controls. Cover placement, signing and download, privacy, optional on-device signature storage and deletion, loss of unsaved edits, file limits, unsupported PDFs and the limits of visual signatures and Japanese text export.
 
-It must contain current behavior only:
+End with a collapsible **アプリ情報 / About this app** section. Show the app version, MIT License and UTC build time, with the full MIT text and the bundled PDF.js version and Apache License 2.0 text available offline. Derive the versions and build time from the app metadata and build manifest.
 
-- how to open/use the PDF,
-- local processing/privacy,
-- current milestone limits,
-- password/size/device limitations,
-- later signing terminology when signing exists.
-
-The dialog must remain fully scrollable on narrow/short smartphone screens.
+Keep the close button visible while the body scrolls, even on short phones with license text expanded. Support keyboard access, Escape and backdrop dismissal. Closing Help must not discard PDF edits.
 
 ## 25. Technical architecture
 

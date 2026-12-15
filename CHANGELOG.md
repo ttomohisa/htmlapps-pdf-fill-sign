@@ -2,6 +2,12 @@
 
 ## 1.0.6 - Unreleased
 
+- Simplify the header and PDF picker. Keep desktop drag and drop, and show the file picker without drop instructions on phones.
+- Move version information to the desktop footer and **About this app** in Help. Include the UTC build time and offline MIT and PDF.js license texts.
+- Make Previous field and Next field continue from the last focused form field, skipping read-only fields and keeping Tab exits intact.
+- Preserve focus when toggling checkboxes or radio controls. Keep the signature and save dialogs open when selecting an image or using the keyboard to change settings.
+- Warn before saving Text or Date additions containing characters outside WinAnsi. This notice does not change the exported annotations.
+- Clarify the two-step PDF download, visual signatures and the existing Japanese FreeText display/printing limitation in the guides. Refresh the Japanese, English and phone screenshots using a sample PDF.
 - Fix the release-on-merge workflow failing when no version tag exists yet (PowerShell null output from `git tag --list`).
 
 - Refuse to flatten form text when it cannot fit instead of truncating entered lines; automatically reduce font size when possible.
@@ -13,7 +19,7 @@
 - Add source-level PDF export regressions and a Chromium PDF download/reopen smoke test to CI. Cross-viewer form comparisons remain recommended.
 - Keep resize handles inside the page even near narrow margins and on small or rotated PDF pages.
 - Expand Chromium end-to-end checks to cover editable and flattened form exports (text + checkbox), vector marks, drawn signatures, and image stamps after saving and reopening.
-- Use a short, distinct heading and description on desktop; before opening a PDF, phones show just the short description. Hide the entire introduction and local-processing badge while a PDF is open, and restore them when it closes. On phone screens, the header scrolls with the document while the bottom action bar stays fixed.
+- Hide the introduction while a PDF is open and restore it when the document closes. On phones, let the header scroll with the document while keeping the bottom action bar fixed.
 - Keep PDF navigation, zoom, Fit, and Close on one phone-sized control row by using accessible icon buttons for Fit and Close, including 320px screens.
 - Replace the oversized Close PDF document icon with a compact cross and align the desktop button with the rest of the toolbar; keep the full accessible label on phones.
 - Use a red close cross on desktop and phones. Always confirm closing a PDF, including unchanged documents; use a red Close PDF confirmation action and retain the distinct unsaved-edits warning.

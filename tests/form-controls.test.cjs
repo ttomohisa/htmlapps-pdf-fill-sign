@@ -115,12 +115,81 @@ test('language switch shows the destination code and accessible name; privacy wo
     assert.equal(run("translate('localBadge')"), badge);
   }
 });
-test('this patch uses canonical 1.0.6 metadata and a matching static header fallback', () => {
-  const config = JSON.parse(fs.readFileSync(path.join(root, 'app.config.json')));
-  assert.equal(config.version, '1.0.6');
-  assert.match(source, /id="versionBadge">v1\.0\.6<\/span>/);
-  const { state, node, run } = setup(); state.pdf = null;
-  const assignment = source.match(/      \$\('#versionBadge'\)\.textContent = [^\n]+/)[0];
-  run(assignment);
-  assert.equal(node('#versionBadge').textContent, `v${config.version}`);
+test('Help and desktop footer display runtime build metadata without a header badge', () => {
+  const header = source.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
+  assert.ok(header && header.includes('id="brandName"'));
+  assert.doesNotMatch(header, /versionBadge|version-badge|\bv\d+\.\d+\.\d+/i);
+  const { context, node, run } = setup();
+  context.APP_CONFIG.version = '4.3.2';
+  context.BUILD_MANIFEST = {
+    generatedAtUtc: '2026-10-01T03:04:05.1234567Z',
+    dependencies: [{ id: 'other', version: '0.0.1' }, { id: 'pdfjs-dist', version: '7.8.9' }]
+  };
+  load(context, ['updateBuildInfo']);
+  run('updateBuildInfo()');
+  assert.equal(node('#buildVersion').textContent, '4.3.2');
+  assert.equal(node('#footerVersion').textContent, 'v4.3.2');
+  assert.equal(node('#builtAt').textContent, '2026-10-01 03:04 UTC');
+  assert.equal(node('#pdfjsVersion').textContent, '7.8.9');
+});
+test('field navigation uses the last focused form control even after a button takes focus', async () => {
+  const { state, context, node, run } = setup();
+  const fields = ['first', 'locked', 'second', 'third'].map((id, i) => ({
+    id, fieldType: 'Tx', fieldName: id, pageIndex: 0, readOnly: id === 'locked',
+    rect: [40, 500 - 30 * i, 250, 526 - 30 * i]
+  }));
+  state.formFieldsByPage.set(0, fields);
+  state.formFieldsById = new Map(fields.map(field => [field.id, field]));
+  state.formOrder = fields.map(field => field.id);
+  load(context, ['formFieldById', 'formFocusableOrder', 'focusPendingFormField', 'focusFormFieldById',
+    'focusAdjacentFormField', 'handleFormTab']);
+  run('renderFormLayer()');
+  const controls = node('#formLayer').children.map(wrapper => wrapper.children[0]);
+  for (const control of controls) {
+    control.isConnected = true;
+    control.focus = () => {
+      context.document.activeElement = control;
+      control.listeners.focus?.({ target: control });
+    };
+  }
+  context.document.querySelectorAll = () => controls;
+  context.requestAnimationFrame = callback => callback();
+  const start = source.indexOf("      $('#previousFieldButton').addEventListener");
+  const end = source.indexOf("      $('#zoomOutButton').addEventListener", start);
+  assert.ok(start > 0 && end > start);
+  run(source.slice(start, end));
+  controls[0].focus();
+  for (const [direction, expected] of [['next', 'second'], ['next', 'third'], ['previous', 'second'], ['previous', 'first']]) {
+    const button = node('#' + direction + 'FieldButton');
+    context.document.activeElement = button;
+    await button.listeners.click();
+    assert.equal(context.document.activeElement.dataset.formId, expected, direction);
+  }
+  const tab = { key: 'Tab', shiftKey: true, preventDefault() { this.prevented = true; } };
+  controls[0].listeners.keydown(tab);
+  assert.ok(!tab.prevented, 'Shift+Tab at the first field leaves the form');
+  controls[3].focus();
+  tab.shiftKey = false;
+  controls[3].listeners.keydown(tab);
+  assert.ok(!tab.prevented, 'Tab at the last field leaves the form');
+});
+test('save flags added text outside WinAnsi but not ordinary Latin text or vector marks', async () => {
+  const { state, context, node, run } = setup();
+  Object.assign(context, {
+    exportDialog: { open: false, showModal() { this.open = true; } },
+    ensureAllFormFieldsScanned: async () => {}, revokeExportResult() {}, updateRequiredWarning() {},
+    setExportView() {}, requestAnimationFrame() {}, outputFilename: 'output.pdf'
+  });
+  load(context, ['defaultExportFilename', 'sanitizeExportFilename', 'openExportDialog']);
+  state.formOrder = [];
+  for (const [type, content, visible] of [
+    ['text', '申込書', true], ['text', 'René – € 25', false], ['mark', '✓', false],
+    ['date', '2026年12月', true], ['date', '2026-12-15', false]
+  ]) {
+    context.exportDialog.open = false;
+    state.overlays = [{ type, content }];
+    await run('openExportDialog()');
+    assert.ok(context.exportDialog.open, 'warning does not block saving');
+    assert.equal(node('#textAppearanceWarning').hidden, !visible, content);
+  }
 });

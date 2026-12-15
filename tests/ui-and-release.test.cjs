@@ -8,26 +8,30 @@ const source = fs.readFileSync(path.join(root,'src/index.template.html'),'utf8')
 const workflow = fs.readFileSync(path.join(root,'.github/workflows/release-on-merge.yml'),'utf8');
 const app = JSON.parse(fs.readFileSync(path.join(root,'app.config.json'),'utf8'));
 
-test('hero titles differ from the app header in both languages and are concise',()=>{
-  assert.match(source,/introTitle: 'PDFに書き込んで保存'/);
-  assert.match(source,/introTitle: 'Write on your PDF'/);
-  assert.notEqual(app.nameJa,'PDFに書き込んで保存');
-  assert.notEqual(app.name,'Write on your PDF');
-  assert.match(source,/lead: '文字やチェック、署名・画像を追加してPDFを保存できます。'/);
-  assert.match(source,/lead: 'Add text, marks, signatures, or images, then save the PDF\.'/);
-  assert.doesNotMatch(source,/処理は端末内だけで完結します。/);
-  assert.doesNotMatch(source,/Processing stays entirely on your device\./);
+test('the initial view keeps a single description and an accessible PDF picker',()=>{
+  const start = source.slice(source.indexOf('<main'),source.indexOf('id="viewer"'));
+  assert.doesNotMatch(start, /heroTitle|introTitle/);
+  assert.equal((start.match(/data-i18n="lead"/g) || []).length, 1);
+  assert.match(start, /class="local-badge"/);
+  assert.match(start, /<button\b[^>]*id="selectButton"[^>]*data-i18n="selectPdf"/);
+  assert.match(start, /id="fileInput"[^>]*accept="application\/pdf,\.pdf"/);
+  assert.doesNotMatch(start, /id="dropZone"[^>]*(?:role="button"|tabindex="0")/);
+  assert.match(start, /data-i18n="dropTitle"/);
+  assert.match(start, /data-i18n="fileLimit"/);
+  assert.match(start, /<path d="m8 10 4 4 4-4"\/>/);
 });
-test('phone styles retain the short description while hiding the hero heading and processing badge',()=>{
-  assert.match(source,/@media \(max-width: 640px\), \(max-width: 900px\) and \(max-height: 500px\) and \(orientation: landscape\)/);
-  assert.match(source,/\.page-intro h2, \.local-badge \{ display: none; \}/);
-  assert.match(source,/\.page-intro p \{ margin-top: 0; \}/);
-  assert.doesNotMatch(source,/\.page-intro, \.local-badge \{ display: none; \}/);
-  assert.match(source,/<section class="page-intro"/);
-  assert.match(source,/<p data-i18n="lead">文字やチェック、署名・画像を追加してPDFを保存できます。<\/p>/);
-  assert.match(source,/class="local-badge"/);
-  assert.match(source,/\.pdf-drop-icon/);
-  assert.match(source,/<path d="m8 10 4 4 4-4"\/>/);
+test('Help ends with build and third-party license details; footer links to this repository',()=>{
+  const help = source.match(/<dialog id="helpDialog"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+  assert.ok(help && help.includes('data-i18n="helpNoteSignature"'));
+  const details = help.match(/<details\b[^>]*class="build-details"[^>]*>[\s\S]*<\/details>/)?.[0];
+  assert.ok(details && help.indexOf(details) > help.indexOf('data-i18n="helpNoteSignature"'));
+  assert.match(details, /<summary\b[^>]*>[\s\S]*class="about-icon"/);
+  for (const id of ['buildVersion','builtAt','appLicenseText','pdfjsLicenseText','pdfjsVersion']) {
+    assert.ok(details.includes('id="' + id + '"'), id + ' missing from app information');
+  }
+  const footer = source.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0];
+  assert.ok(footer && footer.includes('id="footerVersion"'));
+  assert.ok(footer.includes('href="https://github.com/' + app.repository.owner + '/' + app.repository.name + '"'));
 });
 test('PDF load state hides the entire introduction and restores it on close',()=>{
   assert.match(source,/body\.pdf-has-document \.page-intro \{ display: none; \}/);

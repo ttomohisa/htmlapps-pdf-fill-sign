@@ -13,9 +13,13 @@ test('canonical icon has the exact brand color and quarter-axis corner radii', (
   assert.equal(Number(rect.ry || rect.rx), Number(rect.height) / 4);
   assert.ok(!svg.toLowerCase().includes('#056954'));
 });
-test('original icon artwork, bounds and padding are preserved', () => {
+test('canonical artwork keeps the edge-to-edge 48px viewport from PR #17', () => {
+  const box = attrs(svg.match(/<svg\b[^>]*>/)[0]);
+  assert.equal(box.width, '48');
+  assert.equal(box.height, '48');
+  assert.equal(box.viewBox, '55.0708 55.0708 984.8584 984.8584');
   const stable = svg.replace(/#16624f/gi, '#BRAND').replace(/<rect\b[^>]*>/, s => s.replace(/\s+r[xy]="[^"]*"/g, ''));
-  assert.equal(createHash('sha256').update(stable).digest('hex'), '88bd3b26153618f1a2040bc4cd68246bc1c2b2a1c4177d64a0c73d1b5b9874f5');
+  assert.equal(createHash('sha256').update(stable).digest('hex'), '854c5889f05649022ec54e9624312b0aa83de2ec7baf5c53985248a86deaa49a');
 });
 test('runtime header and favicon embed the exact canonical SVG', () => {
   const uri = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
