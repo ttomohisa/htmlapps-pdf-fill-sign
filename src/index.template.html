@@ -499,14 +499,23 @@
     .pdf-save-state[data-state="dirty"] { border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); background: var(--accent-soft); color: var(--accent); }
     .pdf-save-state[data-state="saved"] { color: var(--accent); }
     .pdf-save-state[hidden] { display: none !important; }
-    .pdf-viewer-controls { display: flex; align-items: center; gap: 7px; }
-    .pdf-control-group { display: inline-flex; align-items: center; gap: 5px; }
-    .pdf-control-group + .pdf-control-group { padding-left: 8px; border-left: 1px solid var(--line); }
-    .pdf-zoom-control { display: inline-flex; align-items: stretch; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-    .pdf-zoom-control .icon-button, .pdf-zoom-control .pdf-zoom-label { border: 0; border-radius: 0; background: transparent; }
-    .pdf-zoom-control .icon-button:hover, .pdf-zoom-control .pdf-zoom-label:hover { background: var(--surface-hover); }
-    .pdf-zoom-control > * + * { border-left: 1px solid var(--line); }
-    .pdf-zoom-control:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 16%, transparent); }
+    .pdf-viewer-controls { display: flex; align-items: center; gap: 10px; flex: none; }
+    .pdf-control-group, .pdf-zoom-control { display: inline-flex; align-items: center; }
+    .pdf-control-group + .pdf-control-group { position: relative; padding-left: 10px; }
+    .pdf-control-group + .pdf-control-group::before {
+      content: ''; position: absolute; left: 0; top: 25%; height: 50%; border-left: 1px solid var(--line);
+    }
+    .pdf-viewer-controls button:not(.primary), .pdf-edit-toolbar button, .pdf-tools-scroll {
+      border: 0; border-radius: 0; background: transparent;
+    }
+    .pdf-viewer-controls button:not(.primary):hover:not(:disabled),
+    .pdf-edit-toolbar button:hover:not(:disabled), .pdf-tools-scroll:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+    .pdf-viewer-controls button:disabled, .pdf-edit-strip button:disabled { opacity: .33; cursor: default; }
+    .pdf-viewer-controls button:focus-visible, .pdf-edit-strip button:focus-visible {
+      outline: 2px solid var(--focus); outline-offset: -3px;
+    }
     .pdf-viewer-head .icon-button { width: 36px; height: 36px; }
     .dialog-close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; }
     .dialog-close svg { width: 18px; height: 18px; }
@@ -516,12 +525,15 @@
       .file-fallback-button.in-toolbar { display: inline-flex; align-items: center; width: auto; margin-top: 0; min-height: 40px; }
     }
     .pdf-viewer-head .button { min-height: 36px; padding: 6px 10px; font-size: 12px; }
-    .pdf-page-indicator { min-width: 66px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
-    .pdf-zoom-label { min-width: 52px; padding: 0 8px; color: var(--muted); text-align: center; font: inherit; font-size: 11px; font-weight: 720; font-variant-numeric: tabular-nums; cursor: pointer; }
-    .pdf-fit-button { display: inline-flex; align-items: center; gap: 6px; }
-    .pdf-fit-button svg { width: 16px; height: 16px; }
+    .pdf-page-indicator, .pdf-zoom-label {
+      min-width: 54px; text-align: center; font-size: 12px; font-weight: 600;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .pdf-zoom-label { min-height: 36px; padding: 0; cursor: pointer; }
+    .pdf-fit-button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .pdf-fit-button svg { width: 18px; height: 18px; }
     .pdf-close-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #b42318; white-space: nowrap; }
-    .pdf-close-button:hover { color: #912018; border-color: #f2b5b1; background: #fff3f2; }
+    .pdf-viewer-controls .pdf-close-button:not(.primary):hover:not(:disabled) { color: #912018; background: #fff3f2; }
     .pdf-close-button svg { display: block; flex: none; width: 16px; height: 16px; }
 
     /* Match the three desktop panes. Keep the v0.9.1 620px minimum, but use
@@ -562,14 +574,15 @@
       position: relative;
       display: flex;
       align-items: flex-start;
-      justify-content: center;
+      /* Auto margins center fitted pages without clipping the left edge when zoomed. */
+      justify-content: flex-start;
       height: var(--pdf-desktop-pane-height);
       min-height: 0;
       overflow: auto;
       padding: 26px;
       overscroll-behavior: contain;
     }
-    .pdf-page-wrap { position: relative; flex: 0 0 auto; background: white; box-shadow: 0 8px 28px rgba(25,28,24,.16); }
+    .pdf-page-wrap { margin-inline: auto; position: relative; flex: 0 0 auto; background: white; box-shadow: 0 8px 28px rgba(25,28,24,.16); }
     .pdf-page-wrap canvas { display: block; max-width: none; }
     .pdf-overlay-layer { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
     .pdf-overlay-layer[data-tool]:not([data-tool="select"]) { cursor: crosshair; pointer-events: auto; }
@@ -656,6 +669,7 @@
       overflow-wrap: anywhere;
       pointer-events: none;
     }
+    .pdf-overlay-content.text-appearance { position: absolute; inset: -1px; width: auto; height: auto; padding: 0; }
     .pdf-overlay-item[data-type="mark"] .pdf-overlay-content { display: grid; place-items: center; padding: 0; line-height: 1; }
     .pdf-overlay-item[data-type="signature"] .pdf-overlay-content, .pdf-overlay-item[data-type="initials"] .pdf-overlay-content, .pdf-overlay-item[data-type="image"] .pdf-overlay-content { padding: 0; }
     .pdf-signature-image, .pdf-placed-image { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
@@ -708,23 +722,45 @@
     .pdf-state-message.error { color: var(--danger); }
     .pdf-empty-title { margin: 0 0 5px; font-size: 18px; }
     .pdf-empty-note { margin: 0 0 5px; color: var(--muted); font-size: 13px; }
+    .pdf-edit-strip { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); background: var(--surface); }
     .pdf-edit-toolbar {
       display: flex;
-      align-items: center;
-      gap: 6px;
+      align-items: stretch;
+      flex: 1;
       min-width: 0;
-      padding: 9px 11px;
+      padding-inline: 8px;
       overflow-x: auto;
-      border-bottom: 1px solid var(--line);
-      background: var(--surface-muted);
-      scrollbar-width: thin;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
     }
-    .pdf-tool-group { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
-    .pdf-tool-group + .pdf-tool-group { padding-left: 7px; border-left: 1px solid var(--line); }
-    .pdf-tool-button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 9px; font-size: 12px; }
-    .pdf-tool-button svg { width: 16px; height: 16px; flex: 0 0 auto; }
-    .pdf-tool-button.active, .pdf-tool-button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); color: var(--accent); }
-    .pdf-history-button { width: 36px; height: 36px; }
+    .pdf-edit-toolbar::-webkit-scrollbar { display: none; }
+    .pdf-edit-toolbar button { scroll-snap-align: start; transform: none; }
+    .pdf-tool-group { display: flex; flex: none; align-items: stretch; }
+    .pdf-tool-group + .pdf-tool-group { margin-left: auto; }
+    .pdf-tool-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+    }
+    .pdf-tool-button svg, .pdf-tools-scroll svg { width: 18px; height: 18px; flex: none; }
+    .pdf-edit-toolbar .pdf-tool-button[aria-pressed="true"] {
+      color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 -3px var(--accent);
+    }
+    .pdf-history-button, .pdf-tools-scroll { flex: none; width: 44px; height: auto; }
+    .pdf-tools-scroll { display: grid; place-items: center; padding: 0; color: var(--muted); cursor: pointer; }
+    .pdf-tools-scroll[hidden] { display: none; }
+    /* Equal-width snapping keeps a whole number of tools in view after each swipe. */
+    .pdf-edit-toolbar.compact {
+      display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% / var(--tool-slots)); padding: 0;
+      scroll-snap-type: x mandatory;
+    }
+    .pdf-edit-toolbar.compact .pdf-tool-group { display: contents; }
+    .pdf-edit-toolbar.compact button {
+      width: 100%; min-width: 0; min-height: 52px; justify-content: center;
+      flex-direction: column; gap: 2px; padding: 3px 1px; font-size: 11px; line-height: 1.2; text-wrap: balance;
+    }
+    @media (forced-colors: active) {
+      .pdf-edit-toolbar .pdf-tool-button[aria-pressed="true"] { border-bottom: 3px solid Highlight; }
+    }
     .pdf-inspector {
       min-width: 0;
       min-height: 0;
@@ -784,7 +820,7 @@
     .signature-pad { display: block; width: 100%; height: 210px; background: transparent; touch-action: none; cursor: crosshair; }
     .signature-pad-hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--surface-muted); color: var(--muted); font-size: 11px; line-height: 1.5; }
     .signature-dialog-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
-    .signature-dialog-actions-right { display: flex; gap: 8px; }
+    .signature-dialog-actions-left, .signature-dialog-actions-right { display: flex; gap: 8px; }
     .signature-dialog-actions .button { min-height: 42px; }
     .signature-dialog-actions .button:disabled { opacity: .45; cursor: not-allowed; }
     .signature-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-muted); }
@@ -828,6 +864,22 @@
     .export-option-note { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.5; }
     .export-required-warning { margin: 10px 0 0; padding: 9px 10px; border: 1px solid color-mix(in srgb, #c58a24 52%, var(--line)); border-radius: 9px; background: color-mix(in srgb, #c58a24 7%, var(--surface)); color: #7b5517; font-size: 11px; line-height: 1.55; }
     .export-required-warning[hidden] { display: none !important; }
+    .export-actions .button:disabled { cursor: not-allowed; color: var(--muted); background: var(--surface-muted); border-color: var(--line); }
+    .export-review p { margin: 0 0 5px; }
+    .export-review button {
+      display: flex; align-items: center; min-height: 44px; min-width: 44px; padding: 5px 0;
+      border: 0; background: transparent; color: var(--accent); font-size: 12px; cursor: pointer;
+    }
+    .export-review button:hover { text-decoration: underline; }
+    .export-review button:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+    .export-review-fields button { width: 100%; gap: 8px; text-align: left; border-top: 1px solid var(--line); }
+    .export-review-fields span { flex: 0 0 6em; color: #7b5517; font-size: 11px; }
+    .export-review-fields [data-issue="overflow"] span { color: var(--danger); }
+    .export-review-fields bdi { min-width: 0; flex: 1; overflow-wrap: anywhere; font-weight: 650; }
+    .export-review-fields button::after { content: ''; width: 6px; height: 6px; margin-right: 3px; flex: none; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+    .export-review-pager:not([hidden]) { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+    .export-review-pager button { justify-content: center; }
+    .pdf-form-control.is-readonly:focus { outline: 3px solid var(--accent); }
     .export-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
     .export-actions .button { min-height: 42px; }
     .export-status { display: grid; justify-items: center; gap: 10px; padding: 8px 0 2px; text-align: center; }
@@ -915,6 +967,7 @@
       .signature-dialog-body { padding: 14px 18px calc(env(safe-area-inset-bottom) + 18px); }
       .signature-pad { height: 180px; }
       .signature-dialog-actions { align-items: stretch; flex-direction: column; }
+      .signature-dialog-actions-left .button { flex: 1; }
       .signature-dialog-actions-right { display: grid; grid-template-columns: 1fr 1fr; }
       .signature-dialog-actions .button { min-height: 48px; }
       .export-dialog { width: 100%; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: 22px 22px 0 0; }
@@ -923,15 +976,9 @@
       .export-actions { display: grid; grid-template-columns: 1fr; }
       .export-actions .button, .export-actions .export-download { min-height: 48px; }
       .pdf-save-button { display: none; }
-      .pdf-viewer-head { padding: 10px; }
-      .pdf-viewer-controls { flex-wrap: wrap; }
-      .pdf-control-group { flex: 1 1 auto; justify-content: center; }
-      .pdf-control-group + .pdf-control-group { padding-left: 0; border-left: 0; }
-      .pdf-close-button { flex: 0 0 auto; }
       .pdf-layout { display: flex; min-height: 0; flex-direction: column; }
       .pdf-stage-shell { order: 1; height: auto; overflow: visible; }
       .pdf-stage { height: auto; min-height: 430px; max-height: 62vh; padding: 14px; justify-content: flex-start; }
-      .pdf-page-wrap { margin-inline: auto; }
       .pdf-inspector { order: 2; max-height: none; border-top: 1px solid var(--line); border-left: 0; }
       .pdf-thumbnails {
         order: 3;
@@ -960,12 +1007,6 @@
       .signature-dialog-body, .export-dialog-body { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 64px); overflow-y: auto; overscroll-behavior: contain; }
     }
     @media (max-width: 390px) {
-      .pdf-tool-button span { display: none; }
-      .pdf-tool-button { width: 44px; padding-inline: 10px; justify-content: center; }
-      .pdf-viewer-head .button { padding-inline: 8px; }
-      .pdf-fit-button span { display: none; }
-      .pdf-page-indicator { min-width: 54px; }
-      .pdf-zoom-label { min-width: 40px; }
       .pdf-stage { min-height: 390px; padding: 10px; }
     }
     @media (max-width: 640px) and (max-height: 620px) {
@@ -1001,33 +1042,36 @@
       .signature-image-drop { min-height: 96px; }
     }
 
-    /* Keep all PDF navigation controls in one row on portrait and landscape phones.
-       The fixed bottom bar still contains Save, so only the page and zoom
-       actions plus Fit / Close need to share this compact top control row. */
+    @media (min-width: 641px) and (max-width: 740px) {
+      .pdf-fit-button span { display: none; }
+      .pdf-viewer-head .pdf-fit-button { width: 44px; justify-content: center; padding-inline: 0; }
+    }
+
+    /* Place Close beside the filename. Paging, zoom and Fit share the next row,
+       leaving the PDF as much vertical space as before, even on a 320px phone. */
     @media (max-width: 640px), (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
-      .pdf-viewer-controls { width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 4px; }
-      .pdf-control-group { flex: 0 0 auto; min-width: 0; gap: 2px; }
-      .pdf-control-group + .pdf-control-group { padding-left: 0; border-left: 0; }
-      .pdf-page-indicator { min-width: 0; width: 38px; white-space: nowrap; font-size: 11px; }
-      .pdf-zoom-label { min-width: 38px; padding-inline: 1px; }
-      .pdf-zoom-control { flex: 0 0 auto; }
-      .pdf-viewer-head .pdf-control-group .icon-button { width: 40px; height: 44px; flex: 0 0 40px; }
+      .pdf-viewer-head { position: relative; flex-wrap: wrap; gap: 2px; padding: 8px 0 0; }
+      .pdf-file { width: 100%; min-height: 44px; padding-inline: 12px 50px; }
+      .pdf-viewer-controls {
+        display: grid; width: min(100%, 420px); margin-inline: auto; gap: 0;
+        grid-template-columns: minmax(0, 1fr) minmax(58px, max-content) repeat(5, minmax(0, 1fr));
+      }
+      .pdf-control-group, .pdf-zoom-control { display: contents; }
+      .pdf-control-group + .pdf-control-group::before { content: none; }
+      .pdf-page-indicator { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+      .pdf-viewer-head .icon-button, .pdf-viewer-head .pdf-fit-button, .pdf-zoom-label {
+        display: grid; place-items: center; width: 100%; min-width: 0; height: 44px; padding: 0;
+      }
+      #zoomOutButton, #fitButton { position: relative; }
+      #zoomOutButton::before, #fitButton::before {
+        content: ''; position: absolute; left: 0; top: 12px; height: 20px; border-left: 1px solid var(--line);
+      }
       .pdf-fit-button span, .pdf-close-button span { display: none; }
-      .pdf-viewer-head .pdf-fit-button, .pdf-viewer-head .pdf-close-button {
-        display: inline-grid; place-items: center;
-        flex: 0 0 40px; width: 40px; height: 44px; min-height: 44px; padding: 0;
+      .pdf-viewer-head .pdf-close-button {
+        position: absolute; top: 6px; right: 2px; display: grid; place-items: center;
+        width: 44px; height: 44px; min-height: 44px; padding: 0;
       }
       .pdf-close-button svg { display: block; width: 18px; height: 18px; }
-      .pdf-viewer-head .pdf-fit-button svg { width: 18px; height: 18px; }
-    }
-    @media (max-width: 390px) {
-      .pdf-viewer-head { padding-inline: 0; }
-      .pdf-viewer-controls { gap: 0; }
-      .pdf-control-group { gap: 0; }
-      .pdf-page-indicator { width: 28px; flex: 0 0 28px; font-size: 10px; }
-      .pdf-zoom-label { min-width: 32px; font-size: 10px; }
-      .pdf-viewer-head .pdf-control-group .icon-button { width: 32px; flex-basis: 32px; }
-      .pdf-viewer-head .pdf-fit-button, .pdf-viewer-head .pdf-close-button { width: 36px; flex-basis: 36px; }
     }
   </style>
 </head>
@@ -1083,7 +1127,7 @@
               <span class="pdf-save-state" id="saveStateBadge" role="status" aria-live="polite" hidden></span>
             </div>
           </div>
-          <div class="pdf-viewer-controls" aria-label="PDF controls">
+          <div class="pdf-viewer-controls" role="group" data-i18n-aria-label="pdfControls" aria-label="PDFの操作">
             <div class="pdf-control-group">
               <button class="icon-button" id="prevButton" type="button" data-i18n-title="previousPage" data-i18n-aria-label="previousPage" title="前のページ" aria-label="前のページ">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
@@ -1094,7 +1138,7 @@
               </button>
             </div>
             <div class="pdf-control-group">
-              <div class="pdf-zoom-control" aria-label="Zoom">
+              <div class="pdf-zoom-control">
                 <button class="icon-button" id="zoomOutButton" type="button" data-i18n-title="zoomOut" data-i18n-aria-label="zoomOut" title="縮小" aria-label="縮小">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>
                 </button>
@@ -1103,8 +1147,8 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
                 </button>
               </div>
-              <button class="button pdf-fit-button" id="fitButton" type="button" data-i18n-title="fitWidth" title="幅に合わせる">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v3M16 4h3a1 1 0 0 1 1 1v3M8 20H5a1 1 0 0 1-1-1v-3M16 20h3a1 1 0 0 0 1-1v-3"/></svg>
+              <button class="button pdf-fit-button" id="fitButton" type="button" data-i18n-title="fitWidth" data-i18n-aria-label="fitWidth" title="幅に合わせる" aria-label="幅に合わせる">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v16M21 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/></svg>
                 <span data-i18n="fitWidth">幅に合わせる</span>
               </button>
             </div>
@@ -1118,45 +1162,53 @@
             </button>
           </div>
         </div>
-        <div class="pdf-edit-toolbar" id="editToolbar" role="toolbar" data-i18n-aria-label="editTools" aria-label="編集ツール">
-          <div class="pdf-tool-group">
-            <button class="button pdf-tool-button active" type="button" data-tool="select" aria-pressed="true" data-i18n-title="toolSelect" title="選択">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5 18.5 12 12 13.5 9.5 20z"/></svg><span data-i18n="toolSelect">選択</span>
-            </button>
-            <button class="button pdf-tool-button" type="button" data-tool="text" aria-pressed="false" data-i18n-title="toolText" title="文字">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5h14M12 5v14M8.5 19h7"/></svg><span data-i18n="toolText">文字</span>
-            </button>
-            <button class="button pdf-tool-button" type="button" data-tool="date" aria-pressed="false" data-i18n-title="toolDate" title="日付">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 9h16"/></svg><span data-i18n="toolDate">日付</span>
-            </button>
-            <button class="button pdf-tool-button" type="button" data-tool="check" aria-pressed="false" data-i18n-title="toolCheck" title="チェック">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span data-i18n="toolCheck">チェック</span>
-            </button>
-            <button class="button pdf-tool-button" type="button" data-tool="cross" aria-pressed="false" data-i18n-title="toolCross" title="×印">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span data-i18n="toolCross">×印</span>
-            </button>
-            <button class="button pdf-tool-button" type="button" data-tool="circle" aria-pressed="false" data-i18n-title="toolCircle" title="○印">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg><span data-i18n="toolCircle">○印</span>
-            </button>
-            <button class="button pdf-tool-button" id="signatureButton" type="button" data-i18n-title="toolSignature" title="署名">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17.5c2.2-1.1 3.8-2.8 5-5.2.9-1.8 1.2-4.7-.2-5.2-1.1-.4-2.1 1.2-2.1 2.7 0 2.8 2.4 5.2 4.7 5.2 1.6 0 2.4-1 3.3-2.2.1 1.4.7 2.2 1.8 2.2 1.2 0 2.2-.7 3.5-2"/><path d="M4 20h16"/></svg><span data-i18n="toolSignature">署名</span>
-            </button>
-            <button class="button pdf-tool-button" id="initialsButton" type="button" data-i18n-title="toolInitials" title="イニシャル">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 10 6l4 12M8 13h5"/><path d="M17 6v12"/></svg><span data-i18n="toolInitials">イニシャル</span>
-            </button>
-            <button class="button pdf-tool-button" id="imageButton" type="button" data-i18n-title="toolImage" title="画像・印影">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m6 17 4.5-4 3 2.5 2-2 2.5 3.5"/></svg><span data-i18n="toolImage">画像・印影</span>
-            </button>
-            <button class="file-fallback-button in-toolbar" id="imageFileFallbackButton" type="button" data-i18n="fileFallback">ファイルから選択</button>
+        <div class="pdf-edit-strip">
+          <button class="pdf-tools-scroll" id="previousToolsButton" type="button" aria-controls="editToolbar" data-i18n-title="previousTools" data-i18n-aria-label="previousTools" aria-label="前のツールを表示" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="pdf-edit-toolbar" id="editToolbar" role="toolbar" data-i18n-aria-label="editTools" aria-label="編集ツール">
+            <div class="pdf-tool-group">
+              <button class="button pdf-tool-button active" type="button" data-tool="select" aria-pressed="true" data-i18n-title="toolSelect" title="選択">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5 18.5 12 12 13.5 9.5 20z"/></svg><span data-i18n="toolSelect">選択</span>
+              </button>
+              <button class="button pdf-tool-button" type="button" data-tool="text" aria-pressed="false" data-i18n-title="toolText" title="文字">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5h14M12 5v14M8.5 19h7"/></svg><span data-i18n="toolText">文字</span>
+              </button>
+              <button class="button pdf-tool-button" type="button" data-tool="date" aria-pressed="false" data-i18n-title="toolDate" title="日付">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 9h16"/></svg><span data-i18n="toolDate">日付</span>
+              </button>
+              <button class="button pdf-tool-button" type="button" data-tool="check" aria-pressed="false" data-i18n-title="toolCheck" title="チェック">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span data-i18n="toolCheck">チェック</span>
+              </button>
+              <button class="button pdf-tool-button" type="button" data-tool="cross" aria-pressed="false" data-i18n-title="toolCross" title="×印">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span data-i18n="toolCross">×印</span>
+              </button>
+              <button class="button pdf-tool-button" type="button" data-tool="circle" aria-pressed="false" data-i18n-title="toolCircle" title="○印">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg><span data-i18n="toolCircle">○印</span>
+              </button>
+              <button class="button pdf-tool-button" id="signatureButton" type="button" data-i18n-title="toolSignature" title="署名">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17.5c2.2-1.1 3.8-2.8 5-5.2.9-1.8 1.2-4.7-.2-5.2-1.1-.4-2.1 1.2-2.1 2.7 0 2.8 2.4 5.2 4.7 5.2 1.6 0 2.4-1 3.3-2.2.1 1.4.7 2.2 1.8 2.2 1.2 0 2.2-.7 3.5-2"/><path d="M4 20h16"/></svg><span data-i18n="toolSignature">署名</span>
+              </button>
+              <button class="button pdf-tool-button" id="initialsButton" type="button" data-i18n-title="toolInitials" title="イニシャル">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 10 6l4 12M8 13h5"/><path d="M17 6v12"/></svg><span data-i18n="toolInitials">イニシャル</span>
+              </button>
+              <button class="button pdf-tool-button" id="imageButton" type="button" data-i18n-title="toolImage" title="画像・印影">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m6 17 4.5-4 3 2.5 2-2 2.5 3.5"/></svg><span data-i18n="toolImage">画像・印影</span>
+              </button>
+              <button class="file-fallback-button in-toolbar" id="imageFileFallbackButton" type="button" data-i18n="fileFallback">ファイルから選択</button>
+            </div>
+            <div class="pdf-tool-group">
+              <button class="icon-button pdf-history-button" id="undoButton" type="button" aria-keyshortcuts="Control+Z Meta+Z" data-i18n-title="undo" data-i18n-aria-label="undo" title="元に戻す" aria-label="元に戻す" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8 5 12l4 4"/><path d="M6 12h7a6 6 0 0 1 6 6"/></svg>
+              </button>
+              <button class="icon-button pdf-history-button" id="redoButton" type="button" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y" data-i18n-title="redo" data-i18n-aria-label="redo" title="やり直す" aria-label="やり直す" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 8 4 4-4 4"/><path d="M18 12h-7a6 6 0 0 0-6 6"/></svg>
+              </button>
+            </div>
           </div>
-          <div class="pdf-tool-group">
-            <button class="icon-button pdf-history-button" id="undoButton" type="button" aria-keyshortcuts="Control+Z Meta+Z" data-i18n-title="undo" data-i18n-aria-label="undo" title="元に戻す" aria-label="元に戻す" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8 5 12l4 4"/><path d="M6 12h7a6 6 0 0 1 6 6"/></svg>
-            </button>
-            <button class="icon-button pdf-history-button" id="redoButton" type="button" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y" data-i18n-title="redo" data-i18n-aria-label="redo" title="やり直す" aria-label="やり直す" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 8 4 4-4 4"/><path d="M18 12h-7a6 6 0 0 0-6 6"/></svg>
-            </button>
-          </div>
+          <button class="pdf-tools-scroll" id="nextToolsButton" type="button" aria-controls="editToolbar" data-i18n-title="nextTools" data-i18n-aria-label="nextTools" aria-label="次のツールを表示" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
         </div>
         <div class="pdf-form-notice" id="formNotice" hidden>
           <svg class="pdf-form-notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h3M8 16h5"/><path d="m14.5 13.8 1.4 1.4 2.8-3"/></svg>
@@ -1284,7 +1336,7 @@
           <label class="signature-color-option"><input type="radio" name="signatureColor" value="#20211f" checked><span class="signature-color-chip" style="--signature-chip:#20211f" data-i18n="colorBlack">黒</span></label>
           <label class="signature-color-option"><input type="radio" name="signatureColor" value="#1456a0"><span class="signature-color-chip" style="--signature-chip:#1456a0" data-i18n="colorBlue">青</span></label>
         </div>
-        <div class="signature-pad-shell"><canvas class="signature-pad" id="signatureCanvas" aria-label="署名入力エリア"></canvas><div class="signature-pad-hint"><span data-i18n="signaturePadHint">マウス・指・ペンで書けます</span><span data-i18n="signatureTransparent">背景は透明です</span></div></div>
+        <div class="signature-pad-shell"><canvas class="signature-pad" id="signatureCanvas" aria-label="署名入力エリア" data-i18n-aria-label="signaturePadLabel"></canvas><div class="signature-pad-hint"><span data-i18n="signaturePadHint">マウス・指・ペンで書けます</span><span data-i18n="signatureTransparent">背景は透明です</span></div></div>
       </div>
       <div class="signature-panel" id="signatureImagePanel" hidden>
         <div class="signature-image-drop"><img class="signature-image-preview" id="signatureImagePreview" alt="" hidden><span id="signatureImagePlaceholder" data-i18n="signatureImagePrompt">PNG / JPEG / WebP の画像を選択</span><button class="button" id="signatureImageChooseButton" type="button" data-i18n="chooseImage">画像を選択</button><button class="file-fallback-button" id="signatureFileFallbackButton" type="button" data-i18n="fileFallback">ファイルから選択</button></div>
@@ -1293,7 +1345,16 @@
       </div>
       <div class="signature-save-row"><label><input id="signatureSaveCheckbox" type="checkbox"><span data-i18n="saveOnDevice">この端末に保存する</span></label><span data-i18n="saveOnDeviceNote">保存したデータも外部へ送信されません。</span></div>
       <div class="signature-saved-actions" id="signatureSavedActions" hidden><button class="button" id="signatureUseSavedButton" type="button" data-i18n="useSaved">保存済みを使う</button><button class="button" id="signatureDeleteSavedButton" type="button" data-i18n="deleteSaved">保存済みを削除</button></div>
-      <div class="signature-dialog-actions"><button class="button" id="signatureClearButton" type="button" data-i18n="signatureClear">消去</button><div class="signature-dialog-actions-right"><button class="button" id="signatureCancelButton" type="button" data-i18n="cancel">キャンセル</button><button class="button primary" id="signatureUseButton" type="button" data-i18n="signatureUse" disabled>使用する</button></div></div>
+      <div class="signature-dialog-actions">
+        <div class="signature-dialog-actions-left">
+          <button class="button" id="signatureUndoButton" type="button" data-i18n="signatureUndo" disabled>1画戻す</button>
+          <button class="button" id="signatureClearButton" type="button" data-i18n="signatureClear">消去</button>
+        </div>
+        <div class="signature-dialog-actions-right">
+          <button class="button" id="signatureCancelButton" type="button" data-i18n="cancel">キャンセル</button>
+          <button class="button primary" id="signatureUseButton" type="button" data-i18n="signatureUse" disabled>使用する</button>
+        </div>
+      </div>
     </div>
   </dialog>
 
@@ -1306,10 +1367,25 @@
       <div id="exportSetup">
         <label class="export-field"><span data-i18n="exportFilename">ファイル名</span><input id="exportFilenameInput" type="text" maxlength="180" autocomplete="off" spellcheck="false"></label>
         <p class="export-note" data-i18n="exportNote">追加した文字・マーク・署名・画像とフォーム入力内容をPDFへ保存し、新しいPDFを作成します。元のPDFは変更しません。</p>
-        <p class="export-required-warning" id="textAppearanceWarning" data-i18n="textAppearanceWarning" hidden>追加した文字が一部のPDF閲覧ソフトで表示・印刷されないことがあります。提出前に保存したPDFを確認してください。</p>
+        <label class="export-option" id="preserveTextRow" hidden>
+          <input id="preserveTextCheckbox" type="checkbox" checked>
+          <span class="export-option-copy"><span class="export-option-title" data-i18n="preserveText">追加した文字の見た目を保つ</span><span class="export-option-note" data-i18n="preserveTextNote">日本語などを含む項目だけ画像にします。画像にした文字は検索・編集できません。</span></span>
+        </label>
+        <p class="export-required-warning" id="textAppearanceWarning" data-i18n="textAppearanceWarning" role="status" hidden>追加した文字が一部のPDF閲覧ソフトで表示・印刷されないことがあります。提出前に保存したPDFを確認してください。</p>
         <p class="export-required-warning" id="existingSignatureWarning" data-i18n="existingSignatureWarning" hidden>このPDFにはデジタル署名が含まれています。編集して保存すると、署名の検証結果が無効になる場合があります。</p>
         <label class="export-option" id="flattenFormsRow" hidden><input id="flattenFormsCheckbox" type="checkbox" checked><span class="export-option-copy"><span class="export-option-title" data-i18n="flattenForms">入力内容を固定する</span><span class="export-option-note" data-i18n="flattenFormsNote">フォーム欄を操作できない見た目として固定します。OFFでは入力欄を残します。</span></span></label>
-        <p class="export-required-warning" id="requiredWarning" hidden></p>
+        <div class="export-required-warning export-review" id="formReview" hidden>
+          <div role="status">
+            <p id="overflowWarning" hidden></p>
+            <p id="requiredWarning" hidden></p>
+          </div>
+          <div class="export-review-fields" id="reviewFields"></div>
+          <div class="export-review-pager" id="reviewPager" hidden>
+            <button type="button" id="reviewPrevious" data-i18n="reviewPrevious">前へ</button>
+            <span id="reviewRange" role="status"></span>
+            <button type="button" id="reviewNext" data-i18n="reviewNext">次へ</button>
+          </div>
+        </div>
         <div class="export-actions"><button class="button" id="exportCancelButton" type="button" data-i18n="cancel">キャンセル</button><button class="button primary" id="exportCreateButton" type="button" data-i18n="exportCreate">PDFを作成</button></div>
       </div>
       <div class="export-status" id="exportProgress" hidden role="status" aria-live="polite"><div class="export-inline-spinner" aria-hidden="true"></div><h3 class="export-status-title" data-i18n="exporting">PDFを作成しています…</h3><p class="export-status-message" data-i18n="exportingNote">ページ数や画像の大きさによって時間がかかる場合があります。</p></div>
@@ -1332,13 +1408,14 @@
         <li data-i18n="helpStep1">「PDFを選択」でファイルを開きます。入力欄があれば、そのまま記入できます。</li>
         <li class="desktop-only" data-i18n="helpStep2">「文字」や「チェック」を選び、追加したい場所をクリックします。</li>
         <li class="phone-only" data-i18n="helpStep2Phone">画面下の「ツール」で「文字」や「チェック」を選び、追加したい場所をタップします。</li>
-        <li data-i18n="helpSign">「署名」で手書きするか画像を選び、「使用する」を押します。追加した項目はドラッグで移動し、右下のつまみで大きさを変えられます。</li>
+        <li data-i18n="helpSign">「署名」または「イニシャル」を開き、手書きするか画像を選んで「使用する」を押します。手書きでは「1画戻す」で最後の線を消せます。</li>
         <li class="desktop-only" data-i18n="helpStep3">「PDFを保存」でファイル名を確認し、「PDFを作成」→「PDFを保存」の順に押します。</li>
         <li class="phone-only" data-i18n="helpStep3Phone">画面下の「保存」でファイル名を確認し、「PDFを作成」→「PDFを保存」の順にタップします。</li>
       </ol>
-      <p data-i18n="helpCentering">「選択項目を複製」で同じページにコピーできます。「左右中央に配置」「上下中央に配置」は、項目がページに収まる方向で使えます。</p>
+      <p data-i18n="helpReview">保存画面で「必須・未入力」や「枠外」の項目を選ぶと、その欄に移動します。修正して保存画面に戻っても、ファイル名と設定は変わりません。</p>
+      <p data-i18n="helpCentering">項目はドラッグで移動し、右下のつまみで大きさを変えられます。「選択項目を複製」で同じページにコピーできます。「左右中央に配置」「上下中央に配置」は、項目がページに収まる方向で使えます。</p>
       <p class="desktop-only" data-i18n="helpShortcut">文字を入力していないときは、Ctrl/Cmd+Dでも複製できます。</p>
-      <p class="phone-only" data-i18n="helpNoteMobile">PDFは1本指で移動し、2本指で拡大・縮小できます。</p>
+      <p class="phone-only" data-i18n="helpNoteMobile">ツールバーは横にスワイプできます。PDFは1本指で移動し、2本指で拡大・縮小できます。</p>
       <h3 data-i18n="helpPrivacyTitle">プライバシー</h3>
       <p data-i18n="helpPrivacyBody">PDF、入力内容、署名、画像はブラウザー内で処理し、外部に送信しません。保存したHTMLはオフラインでも使えます。</p>
       <p data-i18n="helpSaved">「この端末に保存する」を選んだ署名やイニシャルは、このブラウザーに残ります。不要になったら「保存済みを削除」で消せます。</p>
@@ -1347,7 +1424,7 @@
         <li data-i18n="helpNoteSize">PDFは1ファイル100 MBまでです。ページ数や端末の空きメモリによっては、表示に時間がかかったり、開けなかったりします。</li>
         <li data-i18n="helpNotePassword">パスワード付きPDFは開けません。XFAフォームの入力欄は編集できません。</li>
         <li data-i18n="helpNoteSignature">署名は手書きの線や画像としてPDFに残ります。本人確認、署名依頼、監査証跡の記録、証明書を使う電子署名には対応していません。</li>
-        <li data-i18n="helpNoteJapanese">「文字」で追加した日本語は、PDFの閲覧ソフトによっては表示・印刷されないことがあります。提出前に保存したPDFを確認してください。</li>
+        <li data-i18n="helpNoteJapanese">日本語などを含む項目は、標準で画像として保存します。文字の検索・編集はできません。端末にない文字は正しく表示されません。「追加した文字の見た目を保つ」をオフにすると、閲覧ソフトによっては文字が表示・印刷されないことがあります。</li>
         <li data-i18n="helpNoteUnsaved">元のPDFは変わりません。編集内容は自動保存されないため、閉じる前に新しいPDFを保存してください。</li>
       </ul>
       <details class="build-details">
@@ -1711,12 +1788,13 @@ SOFTWARE.</pre>
           helpStep1: '「PDFを選択」でファイルを開きます。入力欄があれば、そのまま記入できます。',
           helpStep2: '「文字」や「チェック」を選び、追加したい場所をクリックします。',
           helpStep2Phone: '画面下の「ツール」で「文字」や「チェック」を選び、追加したい場所をタップします。',
-          helpSign: '「署名」で手書きするか画像を選び、「使用する」を押します。追加した項目はドラッグで移動し、右下のつまみで大きさを変えられます。',
+          helpSign: '「署名」または「イニシャル」を開き、手書きするか画像を選んで「使用する」を押します。手書きでは「1画戻す」で最後の線を消せます。',
           helpStep3: '「PDFを保存」でファイル名を確認し、「PDFを作成」→「PDFを保存」の順に押します。',
           helpStep3Phone: '画面下の「保存」でファイル名を確認し、「PDFを作成」→「PDFを保存」の順にタップします。',
-          helpCentering: '「選択項目を複製」で同じページにコピーできます。「左右中央に配置」「上下中央に配置」は、項目がページに収まる方向で使えます。',
+          helpReview: '保存画面で「必須・未入力」や「枠外」の項目を選ぶと、その欄に移動します。修正して保存画面に戻っても、ファイル名と設定は変わりません。',
+          helpCentering: '項目はドラッグで移動し、右下のつまみで大きさを変えられます。「選択項目を複製」で同じページにコピーできます。「左右中央に配置」「上下中央に配置」は、項目がページに収まる方向で使えます。',
           helpShortcut: '文字を入力していないときは、Ctrl/Cmd+Dでも複製できます。',
-          helpNoteMobile: 'PDFは1本指で移動し、2本指で拡大・縮小できます。',
+          helpNoteMobile: 'ツールバーは横にスワイプできます。PDFは1本指で移動し、2本指で拡大・縮小できます。',
           helpPrivacyTitle: 'プライバシー',
           helpPrivacyBody: 'PDF、入力内容、署名、画像はブラウザー内で処理し、外部に送信しません。保存したHTMLはオフラインでも使えます。',
           helpSaved: '「この端末に保存する」を選んだ署名やイニシャルは、このブラウザーに残ります。不要になったら「保存済みを削除」で消せます。',
@@ -1724,14 +1802,19 @@ SOFTWARE.</pre>
           helpNoteSize: 'PDFは1ファイル100 MBまでです。ページ数や端末の空きメモリによっては、表示に時間がかかったり、開けなかったりします。',
           helpNotePassword: 'パスワード付きPDFは開けません。XFAフォームの入力欄は編集できません。',
           helpNoteSignature: '署名は手書きの線や画像としてPDFに残ります。本人確認、署名依頼、監査証跡の記録、証明書を使う電子署名には対応していません。',
+          preserveText: '追加した文字の見た目を保つ',
+          preserveTextNote: '日本語などを含む項目だけ画像にします。画像にした文字は検索・編集できません。',
+          addedTextOverflow: '追加した文字が枠に収まりません。枠を広げるか、文字数を減らしてください。',
+          textAppearanceFailed: '追加した文字を画像にできませんでした。編集内容は残っています。文字や枠の大きさを確認して、もう一度お試しください。',
           textAppearanceWarning: '追加した文字が一部のPDF閲覧ソフトで表示・印刷されないことがあります。提出前に保存したPDFを確認してください。',
-          helpNoteJapanese: '「文字」で追加した日本語は、PDFの閲覧ソフトによっては表示・印刷されないことがあります。提出前に保存したPDFを確認してください。',
+          helpNoteJapanese: '日本語などを含む項目は、標準で画像として保存します。文字の検索・編集はできません。端末にない文字は正しく表示されません。「追加した文字の見た目を保つ」をオフにすると、閲覧ソフトによっては文字が表示・印刷されないことがあります。',
           helpNoteUnsaved: '元のPDFは変わりません。編集内容は自動保存されないため、閉じる前に新しいPDFを保存してください。',
           centerHorizontal: '左右中央に配置', centerVertical: '上下中央に配置',
           buildInfo: 'アプリ情報', appVersion: 'バージョン', appLicense: 'ライセンス', builtAt: '生成日時', licenseTextTitle: 'ライセンス全文', thirdPartyTitle: '使用ライブラリ・ライセンス', pdfjsLicensePurpose: 'PDFの表示と保存にはPDF.jsを使用しています。',
           lead: 'PDFに文字や手書きの署名を追加できます。',
           localBadge: '完全ローカル処理',
           dropTitle: 'PDFをここにドロップ', selectPdf: 'PDFを選択', fileLimit: '1ファイル・最大100 MB',
+          pdfControls: 'PDFの操作', previousTools: '前のツールを表示', nextTools: '次のツールを表示',
           previousPage: '前のページ', nextPage: '次のページ', zoomOut: '縮小', zoomIn: '拡大', zoomReset: '100%に戻す', fitWidth: '幅に合わせる', savePdf: 'PDFを保存', closePdf: 'PDFを閉じる', pageList: 'ページ一覧', unsavedChanges: '未保存の変更', savedState: '保存済み', saveStarted: 'PDFの保存を開始しました',
           opening: 'PDFを開いています…', rendering: 'ページを表示しています…',
           tooLarge: 'このPDFは100 MBを超えているため読み込めません。',
@@ -1739,11 +1822,17 @@ SOFTWARE.</pre>
           password: 'このPDFはパスワードで保護されています。パスワード付きPDFは現在開けません。',
           memoryError: 'このPDFを表示するためのメモリが不足しました。ほかのタブを閉じるか、より小さいPDFで試してください。',
           pages: 'ページ', manyPages: 'ページ数が多いため、表示に時間がかかる場合があります。', existingSignatureWarning: 'このPDFにはデジタル署名が含まれています。編集して保存すると、署名の検証結果が無効になる場合があります。',
-          formDetected: 'このPDFには入力できる欄があります。', formFieldsCount: '{count}個の入力欄', previousField: '前の入力欄', nextField: '次の入力欄', formField: '入力欄', formText: 'テキスト欄', formCheckbox: 'チェック欄', formRadio: '選択欄', formChoice: '選択リスト', formSignature: '署名欄', signatureFieldHint: '署名を追加', requiredField: '必須', requiredWarning: '未入力の必須項目が{count}件あります。保存は続行できます。', xfaUnsupported: 'このPDFはXFAフォームを使用しています。既存欄の編集には対応していませんが、文字や署名を上から追加できます。',
+          formDetected: 'このPDFには入力できる欄があります。', formFieldsCount: '{count}個の入力欄', previousField: '前の入力欄', nextField: '次の入力欄', formField: '入力欄', formText: 'テキスト欄', formCheckbox: 'チェック欄', formRadio: '選択欄', formChoice: '選択リスト', formSignature: '署名欄', signatureFieldHint: '署名を追加', requiredField: '必須', requiredWarning: '必須項目が{count}件未入力です。空欄でも保存できます。',
+          overflowWarning: '{count}件の入力内容が欄に収まりません。内容を短くするか、「入力内容を固定する」をオフにしてください。',
+          reviewPage: '{page}ページ', reviewMissing: '必須・未入力', reviewOverflow: '枠外', reviewLocked: '読み取り専用', reviewPrevious: '前へ', reviewNext: '次へ',
+          xfaUnsupported: 'このPDFはXFAフォームを使用しています。既存欄の編集には対応していませんが、文字や署名を上から追加できます。',
           editTools: '編集ツール', mobileActions: 'モバイル操作', mobileTools: 'ツール', mobilePages: 'ページ', mobileEdit: '選択項目', mobileSave: '保存', toolSelect: '選択', toolText: '文字', toolDate: '日付', toolCheck: 'チェック', toolCross: '×印', toolCircle: '○印', toolSignature: '署名', toolInitials: 'イニシャル', toolImage: '画像・印影',
           undo: '元に戻す', redo: 'やり直す', inspectorTitle: '選択項目', inspectorEmpty: 'PDF上の文字・マーク・署名・画像を選択すると、ここで内容やサイズを変更できます。',
           contentLabel: '内容', fontSizeLabel: '文字サイズ', colorLabel: '色', colorBlack: '黒', colorBlue: '青', colorRed: '赤', duplicateItem: '選択項目を複製', deleteItem: '選択項目を削除',
           typeText: '文字', typeDate: '日付', typeMark: 'マーク', typeSignature: '署名', typeInitials: 'イニシャル', typeImage: '画像・印影', defaultText: 'テキスト', deleted: '選択項目を削除しました',
+          signatureSaveFailed: 'PDFには配置しましたが、端末には保存できませんでした。',
+          signatureDeleteFailed: '端末の保存データを削除できませんでした。',
+          signatureUndo: '1画戻す', signaturePadLabel: '署名入力エリア',
           signatureDialogTitle: '署名を追加', initialsDialogTitle: 'イニシャルを追加', signatureDialogNote: '手書きするか、画像を選択してください。', signatureTabDraw: '描く', signatureTabImage: '画像', signatureColorLabel: '色', signaturePadHint: 'マウス・指・ペンで書けます', signatureTransparent: '背景は透明です', signatureClear: '消去', signatureUse: '使用する', signatureEmpty: '手書きするか画像を選択してください。', signatureImagePrompt: 'PNG / JPEG / WebP の画像を選択', chooseImage: '画像を選択', fileFallback: 'ファイルから選択', saveOnDevice: 'この端末に保存する', saveOnDeviceNote: '保存したデータも外部へ送信されません。', useSaved: '保存済みを使う', deleteSaved: '保存済みを削除', savedDeleted: '端末内の保存データを削除しました', invalidImage: '画像を読み込めませんでした。PNG、JPEG、WebPを使用してください。', pageNotReady: 'ページの表示が終わってから配置してください。', exportTitle: 'PDFを保存', exportFilename: 'ファイル名', exportNote: '追加した文字・マーク・署名・画像とフォーム入力内容をPDFへ保存し、新しいPDFを作成します。元のPDFは変更しません。', flattenForms: '入力内容を固定する', flattenFormsNote: 'フォーム欄を操作できない見た目として固定します。OFFでは入力欄を残します。', exportCreate: 'PDFを作成', exporting: 'PDFを作成しています…', exportingNote: 'ページ数や画像の大きさによって時間がかかる場合があります。', exportReady: 'PDFを作成しました', exportReadyNote: '「PDFを保存」を押して端末へ保存してください。', exportBack: 'ファイル名を変更', exportFailed: 'PDFを作成できませんでした', exportFailureMessage: '編集内容はそのまま残っています。もう一度試すか、画像を減らして試してください。', exportUnsupported: 'このブラウザーではPDF保存に必要な画像処理機能を利用できません。ブラウザーを最新版に更新してください。', exportTextOverflow: 'フォームの入力内容が欄に収まりません。内容を短くするか、「入力内容を固定する」をOFFにして保存してください。', retry: 'もう一度試す',
           closePdfConfirmTitle: 'PDFを閉じますか？', closePdfConfirmMessage: 'ファイルを選ぶ画面に戻ります。',
           discardTitle: '編集内容を破棄しますか？', discardMessage: '現在の編集内容はまだ端末へ保存されていません。PDFを閉じるか別のPDFを開くと失われます。', discardCloseAction: '破棄して閉じる', discardReplaceAction: '破棄して開く',
@@ -1755,12 +1844,13 @@ SOFTWARE.</pre>
           helpStep1: 'Choose a PDF. If it has fillable fields, you can type in them directly.',
           helpStep2: 'Select Text or Check, then click where you want to place it.',
           helpStep2Phone: 'Tap Tools at the bottom, choose Text or Check, then tap where you want to place it.',
-          helpSign: 'Choose Signature, draw or select an image, then choose Use. Drag an item to move it or drag its lower-right handle to resize it.',
+          helpSign: 'Choose Signature or Initials, draw or select an image, then choose Use. Undo stroke removes the last line you drew.',
           helpStep3: 'Choose Save PDF, check the file name, then choose Create PDF followed by Save PDF.',
           helpStep3Phone: 'Tap Save at the bottom, check the file name, then tap Create PDF followed by Save PDF.',
-          helpCentering: 'Duplicate selected item makes a copy on the same page. Center horizontally and Center vertically are available when the item fits on the page in that direction.',
+          helpReview: 'In the save dialog, select a field marked Required or Doesn’t fit to go to it. Reopen the dialog after editing to keep your file name and settings.',
+          helpCentering: 'Drag an item to move it or drag its lower-right handle to resize it. Duplicate selected item copies it on the same page. Center horizontally and Center vertically are available when the item fits in that direction.',
           helpShortcut: 'You can also press Ctrl/Cmd+D to duplicate an item when not typing.',
-          helpNoteMobile: 'Pan the PDF with one finger and pinch with two fingers to zoom.',
+          helpNoteMobile: 'Swipe the toolbar sideways for more tools. Pan the PDF with one finger and pinch with two fingers to zoom.',
           helpPrivacyTitle: 'Privacy',
           helpPrivacyBody: 'Your PDF, entries, signatures, and images stay in your browser. Nothing is uploaded. A downloaded copy of the HTML also works offline.',
           helpSaved: 'If you choose Save on this device, the signature or initials stay in this browser. Choose Delete saved to remove them.',
@@ -1768,14 +1858,19 @@ SOFTWARE.</pre>
           helpNoteSize: 'The limit is 100 MB per PDF. Large files may take longer to open or fail to load if your device runs low on memory.',
           helpNotePassword: 'Password-protected PDFs cannot be opened. XFA form fields cannot be edited.',
           helpNoteSignature: 'Signatures are visual marks only. This app does not verify identity, send signature requests, keep audit trails, or create certificate-based digital signatures.',
+          preserveText: 'Keep added text visible',
+          preserveTextNote: 'Only items with Japanese or other unsupported characters become images. You cannot search or edit them as text.',
+          addedTextOverflow: 'Some added text does not fit. Enlarge the text box or shorten its contents.',
+          textAppearanceFailed: 'Could not create an image of the added text. Your edits are still here. Check the text and box size and try again.',
           textAppearanceWarning: 'Some added text may not appear or print in all PDF viewers. Check the saved PDF before submitting it.',
-          helpNoteJapanese: 'Japanese text added with Text may not appear or print in some PDF viewers. Check the saved PDF before submitting it.',
+          helpNoteJapanese: 'Added text with Japanese or other unsupported characters is saved as an image by default. Check that your device displays the characters correctly. You cannot search or edit the image as text. If you turn off Keep added text visible, some viewers may not display or print it.',
           helpNoteUnsaved: 'The original PDF stays unchanged. Edits are not saved automatically, so save a new PDF before closing.',
           centerHorizontal: 'Center horizontally', centerVertical: 'Center vertically',
           buildInfo: 'About this app', appVersion: 'Version', appLicense: 'License', builtAt: 'Built at', licenseTextTitle: 'Full license text', thirdPartyTitle: 'Third-party library & license', pdfjsLicensePurpose: 'PDF.js displays and saves your PDFs.',
           lead: 'Add text or a handwritten signature to a PDF.',
           localBadge: 'Fully local processing',
           dropTitle: 'Drop a PDF here', selectPdf: 'Choose PDF', fileLimit: 'One file · Up to 100 MB',
+          pdfControls: 'PDF controls', previousTools: 'Show previous tools', nextTools: 'Show more tools',
           previousPage: 'Previous page', nextPage: 'Next page', zoomOut: 'Zoom out', zoomIn: 'Zoom in', zoomReset: 'Reset zoom to 100%', fitWidth: 'Fit width', savePdf: 'Save PDF', closePdf: 'Close PDF', pageList: 'Page list', unsavedChanges: 'Unsaved changes', savedState: 'Saved', saveStarted: 'PDF download started',
           opening: 'Opening PDF…', rendering: 'Rendering page…',
           tooLarge: 'This PDF is larger than 100 MB and cannot be opened.',
@@ -1783,11 +1878,17 @@ SOFTWARE.</pre>
           password: 'This PDF is password-protected. Password-protected PDFs are not currently supported.',
           memoryError: 'There is not enough memory to display this PDF. Close other tabs or try a smaller PDF.',
           pages: 'pages', manyPages: 'This PDF has many pages, so rendering may take longer.', existingSignatureWarning: 'This PDF contains digital signatures. Editing and saving it may invalidate signature verification.',
-          formDetected: 'This PDF has fillable fields.', formFieldsCount: '{count} fillable fields', previousField: 'Previous field', nextField: 'Next field', formField: 'Form field', formText: 'Text field', formCheckbox: 'Checkbox', formRadio: 'Radio option', formChoice: 'Choice field', formSignature: 'Signature field', signatureFieldHint: 'Add signature', requiredField: 'Required', requiredWarning: '{count} required field(s) are still empty. You can continue saving.', xfaUnsupported: 'This PDF uses an XFA form. Existing fields cannot be edited here, but you can still add text or a signature on top.',
+          formDetected: 'This PDF has fillable fields.', formFieldsCount: '{count} fillable fields', previousField: 'Previous field', nextField: 'Next field', formField: 'Form field', formText: 'Text field', formCheckbox: 'Checkbox', formRadio: 'Radio option', formChoice: 'Choice field', formSignature: 'Signature field', signatureFieldHint: 'Add signature', requiredField: 'Required', requiredWarning: 'Empty required fields: {count}. You can leave them blank.',
+          overflowWarning: 'Fields where text doesn’t fit: {count}. Shorten the text or turn off “Fix entered form content”.',
+          reviewPage: 'Page {page}', reviewMissing: 'Required', reviewOverflow: 'Doesn’t fit', reviewLocked: 'Read-only', reviewPrevious: 'Previous', reviewNext: 'Next',
+          xfaUnsupported: 'This PDF uses an XFA form. Existing fields cannot be edited here, but you can still add text or a signature on top.',
           editTools: 'Editing tools', mobileActions: 'Mobile actions', mobileTools: 'Tools', mobilePages: 'Pages', mobileEdit: 'Selected', mobileSave: 'Save', toolSelect: 'Select', toolText: 'Text', toolDate: 'Date', toolCheck: 'Check', toolCross: 'Cross', toolCircle: 'Circle', toolSignature: 'Signature', toolInitials: 'Initials', toolImage: 'Image / stamp',
           undo: 'Undo', redo: 'Redo', inspectorTitle: 'Selected item', inspectorEmpty: 'Select text, a mark, a signature, or an image on the PDF to adjust it here.',
           contentLabel: 'Content', fontSizeLabel: 'Font size', colorLabel: 'Color', colorBlack: 'Black', colorBlue: 'Blue', colorRed: 'Red', duplicateItem: 'Duplicate selected item', deleteItem: 'Delete selected item',
           typeText: 'Text', typeDate: 'Date', typeMark: 'Mark', typeSignature: 'Signature', typeInitials: 'Initials', typeImage: 'Image / stamp', defaultText: 'Text', deleted: 'Item deleted',
+          signatureSaveFailed: 'Added to the PDF, but could not save on this device.',
+          signatureDeleteFailed: 'Could not delete the saved item from this device.',
+          signatureUndo: 'Undo stroke', signaturePadLabel: 'Signature pad',
           signatureDialogTitle: 'Add signature', initialsDialogTitle: 'Add initials', signatureDialogNote: 'Draw it or choose an image from this device.', signatureTabDraw: 'Draw', signatureTabImage: 'Image', signatureColorLabel: 'Color', signaturePadHint: 'Draw with a mouse, finger, or pen', signatureTransparent: 'Transparent background', signatureClear: 'Clear', signatureUse: 'Use', signatureEmpty: 'Draw or choose an image first.', signatureImagePrompt: 'Choose a PNG, JPEG, or WebP image', chooseImage: 'Choose image', fileFallback: 'Choose from files', saveOnDevice: 'Save on this device', saveOnDeviceNote: 'Saved data is not sent anywhere.', useSaved: 'Use saved', deleteSaved: 'Delete saved', savedDeleted: 'Saved data was deleted from this device', invalidImage: 'The image could not be loaded. Use PNG, JPEG, or WebP.', pageNotReady: 'Wait for the current page to finish rendering before placing it.', exportTitle: 'Save PDF', exportFilename: 'File name', exportNote: 'Save added text, marks, signatures, images, and form values into a new PDF. The original PDF is not changed.', flattenForms: 'Fix entered form content', flattenFormsNote: 'Make the form fields non-interactive and preserve their current appearance. Turn this off to keep fields editable.', exportCreate: 'Create PDF', exporting: 'Creating PDF…', exportingNote: 'This may take longer for PDFs with many pages or large images.', exportReady: 'PDF created', exportReadyNote: 'Press Save PDF to save it to your device.', exportBack: 'Change file name', exportFailed: 'Could not create PDF', exportFailureMessage: 'Your edits are still here. Try again or reduce the number or size of images.', exportUnsupported: 'This browser does not provide the image processing features required for PDF export. Update your browser and try again.', exportTextOverflow: 'Some form text does not fit inside its field. Shorten the text, or turn off Fix entered form content before saving.', retry: 'Try again',
           closePdfConfirmTitle: 'Close this PDF?', closePdfConfirmMessage: 'Return to the file selection screen.',
           discardTitle: 'Discard your edits?', discardMessage: 'The current edits have not been saved to your device. Closing this PDF or opening another one will discard them.', discardCloseAction: 'Discard and close', discardReplaceAction: 'Discard and open',
@@ -1954,6 +2055,8 @@ SOFTWARE.</pre>
         exportBytes: null,
         exportName: '',
         exportSnapshotSignature: null,
+        exportReviewDraft: null,
+        formReview: null,
         exporting: false,
         savedSignature: null,
         openRequestId: 0,
@@ -2068,6 +2171,7 @@ SOFTWARE.</pre>
         return 'invalid';
       }
       async function releaseDocument() {
+        if (signatureDialog.open) closeSignatureDialog();
         state.generation += 1;
         state.renderTask?.cancel?.();
         state.renderTask = null;
@@ -2095,6 +2199,9 @@ SOFTWARE.</pre>
         state.drag = null;
         state.savedSignature = null;
         state.exporting = false;
+        state.exportReviewDraft = null;
+        if (exportDialog.open) exportDialog.close();
+        clearFormReview();
         state.pinchPointers.clear();
         state.pinchGesture = null;
         resetPinchPreview();
@@ -2127,6 +2234,7 @@ SOFTWARE.</pre>
         if (!previousPdf) {
           $('#emptyView').hidden = true;
           $('#viewer').hidden = false;
+          sizeEditToolbar();
           $('#sidebar').textContent = '';
         }
         showStage(translate('opening'));
@@ -2171,6 +2279,7 @@ SOFTWARE.</pre>
           state.savedSignature = null;
           updateMobileUi();
           setTool('select');
+          editToolbar.scrollLeft = 0;
           updateHistoryButtons();
           renderInspector();
           updateMeta();
@@ -2429,7 +2538,6 @@ SOFTWARE.</pre>
             syncFieldStorage(sibling);
           }
         }
-        updateRequiredWarning();
         updateSaveState();
       }
       function hasFormEdits() {
@@ -2507,7 +2615,16 @@ SOFTWARE.</pre>
         state.pendingFieldFocusId = null;
         state.lastFocusedFormId = id;
         requestAnimationFrame(() => {
-          if (control.isConnected && state.lastFocusedFormId === id) control.focus({ preventScroll: false });
+          if (!control.isConnected || state.lastFocusedFormId !== id) return;
+          // A locked field can overflow too. Show it without enabling editing.
+          const target = control.disabled ? control.parentElement : control;
+          if (control.disabled) {
+            target.tabIndex = -1;
+            target.setAttribute('role', 'group');
+            target.setAttribute('aria-label', target.title + ' · ' + translate('reviewLocked'));
+          }
+          target.focus({ preventScroll: true });
+          target.scrollIntoView?.({ behavior: 'instant', block: 'center', inline: 'center' });
         });
       }
       async function focusAdjacentFormField(delta) {
@@ -2540,30 +2657,97 @@ SOFTWARE.</pre>
         $('#previousFieldButton').disabled = count === 0;
         $('#nextFieldButton').disabled = count === 0;
       }
+      const REVIEW_PAGE_SIZE = 5;
+      function clearFormReview() {
+        state.formReview = null;
+        $('#reviewFields').replaceChildren();
+        $('#formReview').hidden = true;
+      }
       function updateRequiredWarning() {
-        const warning = $('#requiredWarning');
-        if (!warning) return;
-        const checkedGroups = new Set();
-        let missing = 0;
+        // Only scan on Save, not per keystroke. Shared radio/checkbox groups
+        // need one answer, even when the selected widget is on another page.
+        const answered = new Set();
+        const seen = new Set();
+        const missing = [], overflow = [];
+        for (const field of state.formFieldsById.values()) {
+          if (field.fieldType === 'Btn' && currentFormValue(field)) answered.add(field.fieldName || field.id);
+        }
+        const ctx = state.formOrder.length && $('#flattenFormsCheckbox').checked
+          ? document.createElement('canvas').getContext('2d') : null;
         for (const id of state.formOrder) {
           const field = formFieldById(id);
-          if (!field?.required || field.readOnly) continue;
-          const groupKey = `${field.fieldType}:${field.fieldName || field.id}`;
-          if (checkedGroups.has(groupKey)) continue;
-          checkedGroups.add(groupKey);
-          const group = field.fieldName ? formGroupFields(field) : [field];
           const kind = formFieldKind(field);
-          let filled = false;
-          if (kind === 'checkbox' || kind === 'radio') filled = group.some(candidate => Boolean(currentFormValue(candidate)));
-          else if (kind === 'choice') {
-            const value = currentFormValue(field);
-            filled = Array.isArray(value) ? value.length > 0 : String(value ?? '').trim().length > 0;
-          } else if (kind === 'text') filled = String(currentFormValue(field) ?? '').trim().length > 0;
-          else filled = true;
-          if (!filled) missing += 1;
+          if (ctx && (kind === 'text' || kind === 'choice')) {
+            try { flattenedFormLayout(ctx, field, formAppearanceBox(field)); }
+            catch (error) {
+              if (error.message !== 'FORM_TEXT_OVERFLOW') throw error;
+              overflow.push(id);
+            }
+          }
+          if (!field.required || field.readOnly || kind === 'signature') continue;
+          const key = field.fieldType + ':' + (field.fieldName || field.id);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const value = currentFormValue(field);
+          const filled = field.fieldType === 'Btn' ? answered.has(field.fieldName || field.id)
+            : Array.isArray(value) ? value.length > 0 : String(value ?? '').trim() !== '';
+          if (!filled) missing.push(id);
         }
-        warning.hidden = missing === 0;
-        warning.textContent = missing ? translate('requiredWarning').replace('{count}', String(missing)) : '';
+        for (const [key, count] of [['requiredWarning', missing.length], ['overflowWarning', overflow.length]]) {
+          const warning = $('#' + key);
+          warning.hidden = !count;
+          warning.textContent = count ? translate(key).replace('{count}', count) : '';
+        }
+        $('#exportCreateButton').disabled = overflow.length > 0;
+        state.formReview = { ids: overflow.concat(missing), overflow: overflow.length, offset: 0 };
+        renderReviewPage();
+      }
+      function renderReviewPage(delta = 0) {
+        const review = state.formReview;
+        if (!review) return;
+        const list = $('#reviewFields');
+        const total = review.ids.length;
+        $('#formReview').hidden = !total;
+        if (!total) { list.replaceChildren(); return; }
+        const start = review.offset + delta * REVIEW_PAGE_SIZE;
+        if (start < 0 || start >= total) return;
+        review.offset = start;
+        list.replaceChildren();
+        const end = Math.min(start + REVIEW_PAGE_SIZE, total);
+        for (let index = start; index < end; index++) {
+          const field = formFieldById(review.ids[index]);
+          const overflow = index < review.overflow;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.issue = overflow ? 'overflow' : 'required';
+          const reason = document.createElement('span');
+          reason.textContent = translate(overflow ? 'reviewOverflow' : 'reviewMissing');
+          const page = translate('reviewPage').replace('{page}', field.pageIndex + 1);
+          const name = document.createElement('bdi');
+          // Isolate PDF-supplied labels from the page number. Never show values.
+          const label = String(formFieldLabel(field)).replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, ' ').trim();
+          name.textContent = (label.length > 96 ? label.slice(0, 95) + '…' : label || translate('formField'))
+            + (field.readOnly ? ' · ' + translate('reviewLocked') : '');
+          button.append(reason, ' ' + page + ' ', name);
+          button.addEventListener('click', () => jumpToReviewField(field.id));
+          list.appendChild(button);
+        }
+        $('#reviewPager').hidden = total <= REVIEW_PAGE_SIZE;
+        $('#reviewRange').textContent = (start + 1) + '–' + end + ' / ' + total;
+        $('#reviewPrevious').disabled = start === 0;
+        $('#reviewNext').disabled = end === total;
+        if (delta) list.firstElementChild.focus();
+      }
+      function jumpToReviewField(id) {
+        if (!exportDialog.open || state.exporting || !formFieldById(id)) return;
+        state.exportReviewDraft = {
+          filename: $('#exportFilenameInput').value,
+          flattenForms: $('#flattenFormsCheckbox').checked,
+          preserveText: $('#preserveTextCheckbox')?.checked
+        };
+        closeExportDialog();
+        setTool('select');
+        void focusFormFieldById(id);
       }
       function renderFormLayer() {
         const layer = $('#formLayer');
@@ -2607,6 +2791,8 @@ SOFTWARE.</pre>
               element.selected = Array.isArray(value) ? value.includes(option.exportValue) : value === option.exportValue;
               control.appendChild(element);
             }
+            // A single-select otherwise shows the first option even when the PDF is blank.
+            if (!field.multiSelect) control.value = value;
             control.addEventListener('focus', beginFormFieldEdit);
             control.addEventListener('change', event => {
               const next = event.target.multiple ? Array.from(event.target.selectedOptions, option => option.value) : event.target.value;
@@ -2821,23 +3007,18 @@ SOFTWARE.</pre>
         }
         throw new Error('EXPORT_UNSUPPORTED');
       }
-      function wrapExportText(ctx, text, maxWidth) {
+      function wrapExportText(ctx, text, maxWidth, maxLines) {
         const lines = [];
-        const paragraphs = String(text || '').split('\n');
-        for (const paragraph of paragraphs) {
-          if (!paragraph) { lines.push(''); continue; }
-          let line = '';
-          for (const character of Array.from(paragraph)) {
-            const candidate = line + character;
-            if (line && ctx.measureText(candidate).width > maxWidth) {
-              lines.push(line);
-              line = character;
-            } else {
-              line = candidate;
-            }
-          }
-          lines.push(line);
+        let line = '';
+        for (const character of text) {
+          if (character === '\n' || (line && ctx.measureText(line + character).width > maxWidth)) {
+            lines.push(line);
+            // The next line cannot fit. Avoid measuring the rest of a large paste.
+            if (lines.length >= maxLines) return null;
+            line = character === '\n' ? '' : character;
+          } else line += character;
         }
+        lines.push(line);
         return lines;
       }
       function colorToRgbBytes(value) {
@@ -2967,6 +3148,89 @@ SOFTWARE.</pre>
           popupRef: ''
         };
       }
+      // PDF.js cannot write a Helvetica appearance for characters outside WinAnsi.
+      // Preserve the entire affected item (including mixed scripts), not the page.
+      function needsTextAppearance(item) {
+        return (item.type === 'text' || item.type === 'date') &&
+          /[^\x20-\x7e\n\u00a0-\u00ffŒœŠšŸŽžƒˆ˜–—‘’‚“”„†‡•…‰‹›€™]/u.test(item.content) && /\S/u.test(item.content);
+      }
+      function layoutAddedText(ctx, item, box) {
+        const x = Math.min(4, box.width * .04), y = Math.min(3, box.height * .08);
+        const width = box.width - 2 * x, height = box.height - 2 * y;
+        const text = item.content.replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
+        if (text.length > 16384) throw new Error('ADDED_TEXT_OVERFLOW');
+        const units = typeof Intl.Segmenter === 'function'
+          ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text) : text;
+        // Use the same unzoomed metrics for the preview and the printed appearance.
+        // Stop wrapping as soon as the next line would not fit.
+        function fit(size) {
+          ctx.font = size + 'px ' + OVERLAY_FONT;
+          const lineHeight = size * 1.25;
+          const limit = Math.floor((height + .001) / lineHeight);
+          if (!limit) return null;
+          const lines = [];
+          let line = '';
+          for (const unit of units) {
+            const part = unit.segment ?? unit;
+            if (part === '\n' || ctx.measureText(line + part).width > width + .001) {
+              if (lines.length + 1 >= limit) return null;
+              lines.push(line);
+              line = part === '\n' ? '' : part;
+              if (ctx.measureText(line).width > width + .001) return null;
+            } else line += part;
+          }
+          lines.push(line);
+          return { x, y, lines, size, lineHeight };
+        }
+        let high = Math.min(item.fontSize, height / 1.25), low = 3.5;
+        let layout = high >= low ? fit(high) : null;
+        if (layout) return layout;
+        layout = fit(low);
+        if (!layout) throw new Error('ADDED_TEXT_OVERFLOW');
+        while (high - low > .125) {
+          const mid = (low + high) / 2, candidate = fit(mid);
+          if (candidate) { low = mid; layout = candidate; } else high = mid;
+        }
+        return layout;
+      }
+      function drawAddedText(item, box, scale) {
+        // Bound each canvas and keep typical additions sharp at print resolution.
+        const { width, height } = box;
+        const density = Math.min(scale, 4096 / Math.max(width, height), Math.sqrt(4000000 / (width * height)));
+        if (!Number.isFinite(density) || density < 1) throw new Error('TEXT_APPEARANCE_FAILED');
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(width * density);
+        canvas.height = Math.ceil(height * density);
+        const ctx = canvas.getContext('2d', { alpha: true });
+        if (!ctx) throw new Error('EXPORT_UNSUPPORTED');
+        const layout = layoutAddedText(ctx, item, box);
+        ctx.scale(canvas.width / width, canvas.height / height);
+        ctx.font = layout.size + 'px ' + OVERLAY_FONT;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = item.color;
+        let baseline = layout.y + layout.size;
+        for (const line of layout.lines) {
+          ctx.fillText(line, layout.x, baseline);
+          baseline += layout.lineHeight;
+        }
+        return canvas;
+      }
+      async function addedTextToBitmap(item, viewport, budget) {
+        const box = viewportRectFromPdfRectForExport(item, viewport);
+        const canvas = drawAddedText(item, box, 4);
+        try {
+          budget.pixels -= canvas.width * canvas.height;
+          if (budget.pixels < 0) throw new Error('TEXT_APPEARANCE_FAILED');
+          const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+          for (let i = 3; i < pixels.length; i += 4) {
+            if (pixels[i]) return await canvasToImageBitmap(canvas);
+          }
+          throw new Error('TEXT_APPEARANCE_FAILED');
+        } finally {
+          canvas.width = canvas.height = 0;
+        }
+      }
       async function overlayToBitmap(item) {
         if (!['signature', 'initials', 'image'].includes(item.type)) throw new Error('Only image overlays should be rasterized.');
         if (!item.imageData) throw new Error('Missing overlay image data.');
@@ -2991,6 +3255,13 @@ SOFTWARE.</pre>
         const [x1, y1, x2, y2] = field.rect;
         return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.max(.5, Math.abs(x2 - x1)), height: Math.max(.5, Math.abs(y2 - y1)) };
       }
+      // The viewer rotates the whole page. Only the widget's own /MK /R
+      // affects its drawing axes; the annotation rectangle stays in PDF space.
+      function formAppearanceBox(field) {
+        const { width, height } = formRectNormalized(field);
+        return field.rotation === 90 || field.rotation === 270
+          ? { width: height, height: width } : { width, height };
+      }
       function cssColorFromArray(value, fallback) {
         if (!Array.isArray(value) || value.length < 3) return fallback;
         return `rgb(${Math.max(0, Math.min(255, value[0]))} ${Math.max(0, Math.min(255, value[1]))} ${Math.max(0, Math.min(255, value[2]))})`;
@@ -3008,17 +3279,27 @@ SOFTWARE.</pre>
         const maxFontSize = Math.max(5, Math.min(box.height * .62, field.fontSize || Math.min(12, box.height * .58)));
         for (let size = maxFontSize; size >= 3.5; size -= .5) {
           ctx.font = size + 'px ' + OVERLAY_FONT;
-          const lines = field.multiLine ? wrapExportText(ctx, text, maxWidth) : [text.replace(/[\r\n]+/g, ' ')];
           const lineHeight = size * 1.18;
-          if (lines.length * lineHeight <= availableHeight + .001 &&
+          const maxLines = Math.floor((availableHeight + .001) / lineHeight);
+          if (!maxLines) continue;
+          const lines = field.multiLine ? wrapExportText(ctx, text, maxWidth, maxLines) : [text.replace(/[\r\n]+/g, ' ')];
+          if (lines && lines.length * lineHeight <= availableHeight + .001 &&
               lines.every(line => ctx.measureText(line).width <= maxWidth + .001)) {
             return { size, lines, lineHeight, paddingX, paddingY };
           }
         }
         throw new Error('FORM_TEXT_OVERFLOW');
       }
+      function flattenedFormLayout(ctx, field, box) {
+        const kind = formFieldKind(field);
+        const value = currentFormValue(field);
+        let text = kind === 'choice' ? formChoiceDisplay(field, value) : String(value ?? '');
+        if (field.password && text) text = '•'.repeat(Math.min(64, Array.from(text).length));
+        if (!text) return null;
+        return layoutFlattenedFormText(ctx, { ...field, multiLine: kind === 'text' && field.multiLine }, text, box);
+      }
       async function formFieldToBitmap(field) {
-        const box = formRectNormalized(field);
+        const box = formAppearanceBox(field);
         const renderScale = 2;
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(2, Math.ceil(box.width * renderScale));
@@ -3069,10 +3350,8 @@ SOFTWARE.</pre>
           return canvasToImageBitmap(canvas);
         }
         if (kind === 'signature') return canvasToImageBitmap(canvas);
-        let text = kind === 'choice' ? formChoiceDisplay(field, value) : String(value ?? '');
-        if (field.password && text) text = '•'.repeat(Math.min(64, Array.from(text).length));
-        if (!text) return canvasToImageBitmap(canvas);
-        const layout = layoutFlattenedFormText(ctx, { ...field, multiLine: kind === 'text' && field.multiLine }, text, box);
+        const layout = flattenedFormLayout(ctx, field, box);
+        if (!layout) return canvasToImageBitmap(canvas);
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = textColor;
@@ -3087,18 +3366,12 @@ SOFTWARE.</pre>
         if (typeof createImageBitmap !== 'function' && typeof OffscreenCanvas === 'undefined') throw new Error('EXPORT_UNSUPPORTED');
         await ensureAllFormFieldsScanned();
         const stampType = state.pdfjs?.AnnotationEditorType?.STAMP ?? 13;
-        const rotations = new Map();
         const entries = [];
         try {
         for (const id of state.formOrder) {
           const field = formFieldById(id);
           if (!field) continue;
-          let rotation = rotations.get(field.pageIndex);
-          if (rotation === undefined) {
-            const page = await state.pdf.getPage(field.pageIndex + 1);
-            rotation = ((Number(page.rotate) || 0) % 360 + 360) % 360;
-            rotations.set(field.pageIndex, rotation);
-          }
+          const rotation = field.rotation || 0;
           if (formFieldKind(field) === 'signature') continue;
           const box = formRectNormalized(field);
           const bitmap = await formFieldToBitmap(field);
@@ -3142,7 +3415,9 @@ SOFTWARE.</pre>
           if (raw !== undefined) storage.setValue(id, raw);
         }
       }
-      async function createExportAnnotations() {
+      async function createExportAnnotations(preserveText = true) {
+        // The worker needs all bitmaps simultaneously during saveDocument().
+        const textBudget = { pixels: 24000000 };
         const stampType = state.pdfjs?.AnnotationEditorType?.STAMP ?? 13;
         const pageInfo = new Map();
         async function getPageInfo(pageIndex) {
@@ -3158,7 +3433,8 @@ SOFTWARE.</pre>
         for (const item of state.overlays) {
           const key = `${PDFJS_EDITOR_PREFIX}browser-kitty-export-${item.id}`;
           const { rotation, viewport } = await getPageInfo(item.pageIndex);
-          if (item.type === 'text' || item.type === 'date') {
+          const isText = item.type === 'text' || item.type === 'date';
+          if (isText && !(preserveText && needsTextAppearance(item))) {
             entries.push({ key, value: textToFreeTextEntry(item, rotation) });
             continue;
           }
@@ -3170,7 +3446,7 @@ SOFTWARE.</pre>
             const ink = signatureToInkEntry(item, viewport, rotation);
             if (ink) { entries.push({ key, value: ink }); continue; }
           }
-          const bitmap = await overlayToBitmap(item);
+          const bitmap = isText ? await addedTextToBitmap(item, viewport, textBudget) : await overlayToBitmap(item);
           entries.push({
             key,
             value: {
@@ -3181,6 +3457,8 @@ SOFTWARE.</pre>
               pageIndex: item.pageIndex,
               rect: [item.x, item.y, item.x + item.width, item.y + item.height],
               rotation,
+              // Let PDF.js preserve text as figure alt text where the PDF supports tags.
+              accessibilityData: isText ? { type: 'Figure', alt: item.content } : undefined,
               structTreeParentId: null,
               popupRef: ''
             }
@@ -3192,7 +3470,7 @@ SOFTWARE.</pre>
           throw error;
         }
       }
-      async function generateCompletedPdf(filename, { flattenForms = false } = {}) {
+      async function generateCompletedPdf(filename, { flattenForms = false, preserveText = true } = {}) {
         if (!state.pdf || !state.file) throw new Error('No PDF is open.');
         const pdf = state.pdf;
         const generation = state.generation;
@@ -3204,7 +3482,7 @@ SOFTWARE.</pre>
         const entries = [];
         let previousFormStorage = null;
         try {
-          entries.push(...await createExportAnnotations());
+          entries.push(...await createExportAnnotations(preserveText));
           if (flattenForms) entries.push(...await createFlattenFormAnnotations());
           if (pdf !== state.pdf || generation !== state.generation) throw new Error('EXPORT_STALE');
           if (flattenForms) {
@@ -3238,41 +3516,52 @@ SOFTWARE.</pre>
         $('#exportRetryButton').disabled = busy;
         $('#exportFilenameInput').disabled = busy;
         $('#flattenFormsCheckbox').disabled = busy;
+        $('#preserveTextCheckbox').disabled = busy;
         updateMobileUi();
       }
       const exportDialog = $('#exportDialog');
+      function updateTextAppearanceWarning() {
+        $('#textAppearanceWarning').hidden = $('#preserveTextRow').hidden || $('#preserveTextCheckbox').checked;
+      }
       async function openExportDialog() {
-        if (!state.pdf || state.exporting) return;
+        if (!state.pdf || state.opening || state.exporting) return;
+        const generation = state.generation;
         await ensureAllFormFieldsScanned();
-        if (!state.pdf || exportDialog.open) return;
+        if (!state.pdf || generation !== state.generation || state.opening || exportDialog.open) return;
         revokeExportResult();
-        $('#exportFilenameInput').value = sanitizeExportFilename(defaultExportFilename());
+        $('#exportFilenameInput').value = state.exportReviewDraft?.filename ?? sanitizeExportFilename(defaultExportFilename());
         const hasForms = state.formOrder.length > 0;
         $('#flattenFormsRow').hidden = !hasForms;
-        $('#flattenFormsCheckbox').checked = true;
+        $('#flattenFormsCheckbox').checked = state.exportReviewDraft?.flattenForms ?? true;
         $('#existingSignatureWarning').hidden = !state.hasExistingSignatures;
-        // PDF.js saves FreeText without an appearance stream outside Helvetica/WinAnsi.
-        // Visual form flattening does not apply to these added text/date annotations.
-        const outsideWinAnsi = /[^\x00-\x7f\u00a0-\u00ffŒœŠšŸŽžƒˆ˜–—‘’‚“”„†‡•…‰‹›€™]/u;
-        $('#textAppearanceWarning').hidden = !state.overlays.some(item =>
-          (item.type === 'text' || item.type === 'date') && outsideWinAnsi.test(item.content));
-        updateRequiredWarning();
+        $('#preserveTextRow').hidden = !state.overlays.some(needsTextAppearance);
+        $('#preserveTextCheckbox').checked = state.exportReviewDraft?.preserveText ?? true;
+        updateTextAppearanceWarning();
         setExportView('setup');
+        updateRequiredWarning();
+        state.exportReviewDraft = null;
         exportDialog.showModal();
-        requestAnimationFrame(() => $('#exportFilenameInput').select());
+        requestAnimationFrame(() => { if (exportDialog.open) $('#exportFilenameInput').select(); });
       }
       function closeExportDialog() {
         if ($('#exportProgress').hidden === false) return;
         if (exportDialog.open) exportDialog.close();
       }
       async function runExport() {
+        if (state.formReview?.overflow) {
+          $('#reviewFields').firstElementChild?.focus();
+          return;
+        }
         if (!state.pdf || state.exporting) return;
         state.exporting = true;
         const filename = sanitizeExportFilename($('#exportFilenameInput').value);
         $('#exportFilenameInput').value = filename;
         setExportView('progress');
         try {
-          const bytes = await generateCompletedPdf(filename, { flattenForms: !$('#flattenFormsRow').hidden && $('#flattenFormsCheckbox').checked });
+          const bytes = await generateCompletedPdf(filename, {
+            flattenForms: !$('#flattenFormsRow').hidden && $('#flattenFormsCheckbox').checked,
+            preserveText: $('#preserveTextCheckbox').checked
+          });
           if (!state.pdf) return;
           $('#exportResultMeta').textContent = `${state.pdf.numPages} ${translate('pages')} · ${formatBytes(bytes.length)}`;
           const download = $('#exportDownloadButton');
@@ -3282,7 +3571,10 @@ SOFTWARE.</pre>
         } catch (error) {
           if (error?.message === 'EXPORT_STALE') { setExportView('setup'); if (exportDialog.open) exportDialog.close(); return; }
           console.error('PDF export failed:', error?.name, error?.message, error?.details || '', error?.stack || '');
-          const key = error?.message === 'EXPORT_UNSUPPORTED' ? 'exportUnsupported' : error?.message === 'FORM_TEXT_OVERFLOW' ? 'exportTextOverflow' : 'exportFailureMessage';
+          const key = error?.message === 'EXPORT_UNSUPPORTED' ? 'exportUnsupported'
+            : error?.message === 'ADDED_TEXT_OVERFLOW' ? 'addedTextOverflow'
+            : error?.message === 'TEXT_APPEARANCE_FAILED' ? 'textAppearanceFailed'
+            : error?.message === 'FORM_TEXT_OVERFLOW' ? 'exportTextOverflow' : 'exportFailureMessage';
           $('#exportErrorMessage').textContent = translate(key);
           setExportView('error');
         } finally {
@@ -3359,7 +3651,6 @@ SOFTWARE.</pre>
         renderOverlays();
         renderFormLayer();
         renderInspector();
-        updateRequiredWarning();
         updateHistoryButtons();
       }
       function commitMutation(mutator) {
@@ -3450,6 +3741,26 @@ SOFTWARE.</pre>
           content.style.fontSize = `${Math.max(1, item.fontSize * state.scale)}px`;
           content.style.fontFamily = OVERLAY_FONT;
           content.style.color = item.color;
+          if (needsTextAppearance(item)) {
+            // Moving an item does not change its layout. Repaint on resize, not on every pointer move.
+            const size = rect.width.toFixed(3) + ':' + rect.height.toFixed(3);
+            if (content.dataset.textSize === size) return;
+            content.dataset.textSize = size;
+            try {
+              const box = { width: rect.width / state.scale, height: rect.height / state.scale };
+              const canvas = drawAddedText(item, box, Math.max(1, Math.min(4, state.scale * (window.devicePixelRatio || 1))));
+              // The 18px minimum pointer target is not part of the saved PDF rectangle.
+              canvas.style.width = element.style.width;
+              canvas.style.height = element.style.height;
+              canvas.textContent = item.content;
+              content.replaceChildren(canvas);
+              content.classList.add('text-appearance');
+            } catch {
+              // Keep the text editable even when it cannot fit. Export will explain how to fix it.
+              content.classList.remove('text-appearance');
+              content.textContent = item.content;
+            }
+          }
         }
       }
       function renderOverlays() {
@@ -3729,9 +4040,12 @@ SOFTWARE.</pre>
 
       const signatureDialog = $('#signatureDialog');
       const signatureCanvas = $('#signatureCanvas');
+      // Keep the live pad CPU-backed: some WebKit builds otherwise omit the
+      // last segments of a rapid stroke from the displayed bitmap.
       const signatureContext = signatureCanvas.getContext('2d', { willReadFrequently: true });
-      const signatureDrawing = { pointerId: null, hasInk: false, dpr: 1, lastX: 0, lastY: 0, strokes: [], activeStroke: null };
-      const signatureUi = { kind: 'signature', mode: 'draw', image: null, saved: null, targetField: null };
+      const signatureDrawing = { pointerId: null, activeStroke: null, strokes: [], width: 0, height: 0, scale: 1 };
+      const signatureUi = { kind: 'signature', mode: 'draw', image: null, saved: null, targetField: null,
+        session: 0, imageRequest: 0 };
       const IMAGE_MAX_DIMENSION = 1600;
       let assetDbPromise = null;
       function openAssetDb() { if (!('indexedDB' in window)) return Promise.resolve(null); if (assetDbPromise) return assetDbPromise; assetDbPromise = new Promise(resolve => { const request = indexedDB.open(`${APP_CONFIG.slug}:assets`, 1); request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains('assets')) request.result.createObjectStore('assets'); }; request.onsuccess = () => resolve(request.result); request.onerror = () => resolve(null); }); return assetDbPromise; }
@@ -3739,19 +4053,187 @@ SOFTWARE.</pre>
       async function writeSavedAsset(kind, value) { const db = await openAssetDb(); if (!db) return false; return await new Promise(resolve => { const request = db.transaction('assets', 'readwrite').objectStore('assets').put(value, kind); request.onsuccess = () => resolve(true); request.onerror = () => resolve(false); }); }
       async function deleteSavedAsset(kind) { const db = await openAssetDb(); if (!db) return false; return await new Promise(resolve => { const request = db.transaction('assets', 'readwrite').objectStore('assets').delete(kind); request.onsuccess = () => resolve(true); request.onerror = () => resolve(false); }); }
       function selectedSignatureColor() { return document.querySelector('input[name="signatureColor"]:checked')?.value || '#20211f'; }
-      function prepareSignatureCanvas() { const rect = signatureCanvas.getBoundingClientRect(); const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1)); signatureDrawing.dpr = dpr; signatureCanvas.width = Math.max(1, Math.round(rect.width * dpr)); signatureCanvas.height = Math.max(1, Math.round(rect.height * dpr)); signatureContext.setTransform(dpr, 0, 0, dpr, 0, 0); signatureContext.lineCap = 'round'; signatureContext.lineJoin = 'round'; signatureContext.clearRect(0, 0, rect.width, rect.height); signatureDrawing.pointerId = null; signatureDrawing.hasInk = false; signatureDrawing.strokes = []; signatureDrawing.activeStroke = null; updateSignatureUseButton(); }
-      function clearSignatureCanvas() { const rect = signatureCanvas.getBoundingClientRect(); signatureContext.save(); signatureContext.setTransform(signatureDrawing.dpr,0,0,signatureDrawing.dpr,0,0); signatureContext.clearRect(0,0,rect.width,rect.height); signatureContext.restore(); signatureDrawing.pointerId=null; signatureDrawing.hasInk=false; signatureDrawing.strokes=[]; signatureDrawing.activeStroke=null; if (signatureUi.mode==='image') { signatureUi.image=null; $('#signatureImagePreview').hidden=true; $('#signatureImagePreview').removeAttribute('src'); $('#signatureImagePlaceholder').hidden=false; $('#signatureImageInput').value=''; } updateSignatureUseButton(); }
-      function signaturePoint(event) { const rect=signatureCanvas.getBoundingClientRect(); return {x:event.clientX-rect.left,y:event.clientY-rect.top}; }
-      function beginSignatureStroke(event) { if (signatureDrawing.pointerId!==null || signatureUi.mode!=='draw') return; event.preventDefault(); const point=signaturePoint(event); signatureDrawing.pointerId=event.pointerId; signatureDrawing.lastX=point.x; signatureDrawing.lastY=point.y; signatureDrawing.activeStroke=[point]; signatureDrawing.strokes.push(signatureDrawing.activeStroke); signatureCanvas.setPointerCapture?.(event.pointerId); }
-      function continueSignatureStroke(event) { if (signatureDrawing.pointerId!==event.pointerId || signatureUi.mode!=='draw') return; event.preventDefault(); const point=signaturePoint(event); const pressure=event.pointerType==='pen'&&event.pressure>0?event.pressure:.5; signatureContext.strokeStyle=selectedSignatureColor(); signatureContext.lineWidth=2+pressure*1.4; signatureContext.beginPath(); signatureContext.moveTo(signatureDrawing.lastX,signatureDrawing.lastY); signatureContext.lineTo(point.x,point.y); signatureContext.stroke(); signatureDrawing.activeStroke?.push(point); signatureDrawing.lastX=point.x; signatureDrawing.lastY=point.y; signatureDrawing.hasInk=true; updateSignatureUseButton(); }
-      function finishSignatureStroke(event) { if (signatureDrawing.pointerId!==event.pointerId) return; signatureDrawing.pointerId=null; if (signatureDrawing.activeStroke?.length<2) signatureDrawing.strokes.pop(); signatureDrawing.activeStroke=null; try { signatureCanvas.releasePointerCapture?.(event.pointerId); } catch {} }
-      function trimmedSignatureData() { if (!signatureDrawing.hasInk) return null; const width=signatureCanvas.width,height=signatureCanvas.height,pixels=signatureContext.getImageData(0,0,width,height).data; let minX=width,minY=height,maxX=-1,maxY=-1; for(let y=0;y<height;y+=1) for(let x=0;x<width;x+=1){const alpha=pixels[(y*width+x)*4+3]; if(alpha<=8)continue; minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);} if(maxX<minX||maxY<minY)return null; const padding=Math.max(3,Math.round(6*signatureDrawing.dpr)),sx=Math.max(0,minX-padding),sy=Math.max(0,minY-padding),sw=Math.min(width-sx,maxX-minX+1+padding*2),sh=Math.min(height-sy,maxY-minY+1+padding*2); const trimmed=document.createElement('canvas'); trimmed.width=sw;trimmed.height=sh;trimmed.getContext('2d').drawImage(signatureCanvas,sx,sy,sw,sh,0,0,sw,sh); const cropX=sx/signatureDrawing.dpr,cropY=sy/signatureDrawing.dpr,cropWidth=Math.max(1,sw/signatureDrawing.dpr),cropHeight=Math.max(1,sh/signatureDrawing.dpr); const vectorStrokes=signatureDrawing.strokes.filter(stroke=>stroke.length>1).map(stroke=>stroke.map(point=>({x:Math.max(0,Math.min(1,(point.x-cropX)/cropWidth)),y:Math.max(0,Math.min(1,(point.y-cropY)/cropHeight))}))); return {imageData:trimmed.toDataURL('image/png'),width:sw,height:sh,vectorStrokes,vectorColor:selectedSignatureColor(),vectorThicknessRatio:Math.max(.004,Math.min(.12,2.7/Math.max(1,Math.min(cropWidth,cropHeight))))}; }
+      function prepareSignatureCanvas(force = false) {
+        if (!signatureDialog.open || signatureUi.mode !== 'draw') return;
+        const { width, height } = signatureCanvas.getBoundingClientRect();
+        if (!width || !height) return;
+        const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+        const pixelWidth = Math.round(width * dpr), pixelHeight = Math.round(height * dpr);
+        const pad = signatureDrawing;
+        if (!force && width === pad.width && height === pad.height &&
+            pixelWidth === signatureCanvas.width && pixelHeight === signatureCanvas.height) return;
+        finishSignatureStroke();
+        pad.width = width;
+        pad.height = height;
+        signatureCanvas.width = pixelWidth;
+        signatureCanvas.height = pixelHeight;
+
+        // Keep a centered, unscaled drawing. Fit ink uniformly, not the old pad's
+        // empty margins. Inverting this transform also makes the new edges usable.
+        const bounds = signatureInkBounds();
+        const halfWidth = Math.max(1, -bounds.left, bounds.right);
+        const halfHeight = Math.max(1, -bounds.top, bounds.bottom);
+        pad.scale = Math.min(1, width / (2 * halfWidth), height / (2 * halfHeight));
+        signatureContext.setTransform(pad.scale * pixelWidth / width, 0, 0,
+          pad.scale * pixelHeight / height, pixelWidth / 2, pixelHeight / 2);
+        paintSignatureStrokes(signatureContext);
+        updateSignatureUseButton();
+      }
+      function signatureInkBounds() {
+        let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+        for (const stroke of signatureDrawing.strokes) {
+          for (const point of stroke) {
+            left = Math.min(left, point.x - 2);
+            top = Math.min(top, point.y - 2);
+            right = Math.max(right, point.x + 2);
+            bottom = Math.max(bottom, point.y + 2);
+          }
+        }
+        return {left, top, right, bottom};
+      }
+      function paintSignatureSegment(context, from, to) {
+        context.lineWidth = to.width;
+        context.beginPath();
+        context.moveTo(from.x, from.y);
+        context.lineTo(to.x, to.y);
+        context.stroke();
+      }
+      function paintSignatureStrokes(context) {
+        context.lineCap = 'round';
+        context.strokeStyle = selectedSignatureColor();
+        for (const stroke of signatureDrawing.strokes) {
+          for (let i = 1; i < stroke.length; i++) paintSignatureSegment(context, stroke[i-1], stroke[i]);
+        }
+      }
+      function resetSignatureDrawing() {
+        finishSignatureStroke();
+        signatureDrawing.strokes = [];
+        signatureDrawing.width = 0;
+        signatureCanvas.width = 1;
+        signatureCanvas.height = 1;
+      }
+      function clearSignatureCanvas() {
+        if (signatureUi.mode === 'image') {
+          resetSignatureImage();
+        } else {
+          resetSignatureDrawing();
+          prepareSignatureCanvas();
+        }
+        updateSignatureUseButton();
+      }
+      function undoSignatureStroke() {
+        if (signatureUi.mode !== 'draw') return;
+        finishSignatureStroke();
+        if (signatureDrawing.strokes.pop()) prepareSignatureCanvas(true);
+      }
+      function signaturePoint(event) {
+        const rect = signatureCanvas.getBoundingClientRect();
+        const pressure = event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : .5;
+        const coordinate = (offset, size) => (Math.max(2, Math.min(size - 2, offset)) - size / 2) / signatureDrawing.scale;
+        return {x: coordinate(event.clientX - rect.left, rect.width),
+          y: coordinate(event.clientY - rect.top, rect.height), width: 2 + pressure * 1.4};
+      }
+      function beginSignatureStroke(event) {
+        if (signatureDrawing.pointerId !== null || signatureUi.mode !== 'draw' || event.button !== 0) return;
+        event.preventDefault();
+        prepareSignatureCanvas();
+        signatureDrawing.pointerId = event.pointerId;
+        signatureDrawing.activeStroke = [signaturePoint(event)];
+        signatureCanvas.setPointerCapture?.(event.pointerId);
+      }
+      function continueSignatureStroke(event) {
+        if (signatureDrawing.pointerId !== event.pointerId || signatureUi.mode !== 'draw') return;
+        event.preventDefault();
+        prepareSignatureCanvas();
+        const stroke = signatureDrawing.activeStroke;
+        if (!stroke) return; // Resizing mid-stroke ends it rather than drawing a line across the pad.
+        const point = signaturePoint(event), previous = stroke[stroke.length - 1];
+        if (point.x === previous.x && point.y === previous.y) return;
+        stroke.push(point);
+        paintSignatureSegment(signatureContext, previous, point);
+      }
+      function finishSignatureStroke(event) {
+        const {pointerId, activeStroke} = signatureDrawing;
+        if (pointerId === null || (event && pointerId !== event.pointerId)) return;
+        signatureDrawing.pointerId = null;
+        signatureDrawing.activeStroke = null;
+        if (activeStroke.length > 1) signatureDrawing.strokes.push(activeStroke);
+        try { signatureCanvas.releasePointerCapture?.(pointerId); } catch {}
+        updateSignatureUseButton();
+      }
+      function trimmedSignatureData() {
+        finishSignatureStroke();
+        if (!signatureDrawing.strokes.length) return null;
+        // Generate the overlay and PDF Ink from the same crop, independent of the
+        // current viewport, display density and any rounding in the live bitmap.
+        const {left, top, right, bottom} = signatureInkBounds();
+        const width = right - left + 12, height = bottom - top + 12;
+        const scale = Math.min(3, IMAGE_MAX_DIMENSION / Math.max(width, height));
+        const trimmed = document.createElement('canvas');
+        trimmed.width = Math.max(1, Math.round(width * scale));
+        trimmed.height = Math.max(1, Math.round(height * scale));
+        const context = trimmed.getContext('2d');
+        const sx = trimmed.width / width, sy = trimmed.height / height;
+        context.setTransform(sx, 0, 0, sy, (6 - left) * sx, (6 - top) * sy);
+        paintSignatureStrokes(context);
+        const vectorStrokes = signatureDrawing.strokes.map(stroke => stroke.map(point => ({
+          x: (point.x - left + 6) / width, y: (point.y - top + 6) / height
+        })));
+        return { imageData: trimmed.toDataURL('image/png'), width, height, vectorStrokes,
+          vectorColor: selectedSignatureColor(),
+          vectorThicknessRatio: Math.max(.004, Math.min(.12, 2.7 / Math.min(width, height))) };
+      }
       function loadImageElement(src) { return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=src;}); }
       async function normalizeImageFile(file) { const allowed=['image/png','image/jpeg','image/webp']; if(!file||!allowed.includes(file.type))throw new Error('unsupported image'); const url=URL.createObjectURL(file); try{const image=await loadImageElement(url); const scale=Math.min(1,IMAGE_MAX_DIMENSION/Math.max(image.naturalWidth,image.naturalHeight)); const width=Math.max(1,Math.round(image.naturalWidth*scale)),height=Math.max(1,Math.round(image.naturalHeight*scale)); const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.getContext('2d').drawImage(image,0,0,width,height); return {imageData:canvas.toDataURL('image/png'),width,height};}finally{URL.revokeObjectURL(url);} }
-      async function loadSignatureImage(file) { try{signatureUi.image=await normalizeImageFile(file);$('#signatureImagePreview').src=signatureUi.image.imageData;$('#signatureImagePreview').hidden=false;$('#signatureImagePlaceholder').hidden=true;updateSignatureUseButton();}catch{signatureUi.image=null;updateSignatureUseButton();AppToast.show({message:translate('invalidImage'),tone:'warning',duration:5000});} }
-      function setSignatureMode(mode) { signatureUi.mode=mode; $('#signatureDrawTab').classList.toggle('active',mode==='draw');$('#signatureImageTab').classList.toggle('active',mode==='image');$('#signatureDrawTab').setAttribute('aria-selected',mode==='draw'?'true':'false');$('#signatureImageTab').setAttribute('aria-selected',mode==='image'?'true':'false');$('#signatureDrawPanel').hidden=mode!=='draw';$('#signatureImagePanel').hidden=mode!=='image';updateSignatureUseButton(); }
+      function resetSignatureImage() {
+        // An older decode must not undo Clear, replace a newer choice or leak into
+        // the next signature/initials dialog, even if it rejects after closing.
+        signatureUi.imageRequest += 1;
+        signatureUi.image = null;
+        $('#signatureImagePreview').hidden = true;
+        $('#signatureImagePreview').removeAttribute('src');
+        $('#signatureImagePlaceholder').hidden = false;
+        $('#signatureImageInput').value = '';
+        $('#signatureFileFallbackInput').value = '';
+      }
+      async function loadSignatureImage(file) {
+        resetSignatureImage();
+        updateSignatureUseButton();
+        const request = signatureUi.imageRequest;
+        try {
+          const image = await normalizeImageFile(file);
+          if (request !== signatureUi.imageRequest) return;
+          signatureUi.image = image;
+          $('#signatureImagePreview').src = image.imageData;
+          $('#signatureImagePreview').hidden = false;
+          $('#signatureImagePlaceholder').hidden = true;
+          updateSignatureUseButton();
+        } catch {
+          if (request !== signatureUi.imageRequest) return;
+          AppToast.show({ message: translate('invalidImage'), tone: 'warning', duration: 5000 });
+        }
+      }
+      function setSignatureMode(mode) {
+        finishSignatureStroke();
+        signatureUi.mode = mode;
+        for (const name of ['Draw', 'Image']) {
+          const selected = mode === name.toLowerCase();
+          const tab = $('#signature' + name + 'Tab');
+          tab.classList.toggle('active', selected);
+          tab.setAttribute('aria-selected', String(selected));
+          $('#signature' + name + 'Panel').hidden = !selected;
+        }
+        prepareSignatureCanvas();
+        updateSignatureUseButton();
+      }
       function currentSignatureData(){return signatureUi.mode==='draw'?trimmedSignatureData():signatureUi.image;}
-      function updateSignatureUseButton(){ $('#signatureUseButton').disabled=!(signatureUi.mode==='draw'?signatureDrawing.hasInk:signatureUi.image); }
+      function updateSignatureUseButton() {
+        const drawing = signatureUi.mode === 'draw';
+        const hasInk = signatureDrawing.strokes.length > 0;
+        $('#signatureUseButton').disabled = drawing ? !hasInk : !signatureUi.image;
+        $('#signatureUndoButton').hidden = !drawing;
+        $('#signatureUndoButton').disabled = !drawing || !hasInk;
+      }
       function placeImageOverlay(data, type, widthFraction = .34, targetField = null) {
         if (!data) return false;
         const ratio = Math.max(.01, Number(data.width) || 1) / Math.max(.01, Number(data.height) || 1);
@@ -3789,10 +4271,69 @@ SOFTWARE.</pre>
         renderInspector();
         return true;
       }
-      async function refreshSavedAsset(){signatureUi.saved=await readSavedAsset(signatureUi.kind);$('#signatureSavedActions').hidden=!signatureUi.saved;}
-      async function openSignatureDialog(kind='signature',targetField=null){if(!state.pdf)return;signatureUi.kind=kind;signatureUi.targetField=targetField;signatureUi.image=null;signatureUi.saved=null;state.selectedId=null;setTool('select');renderOverlays();renderInspector();$('#signatureDialogTitle').textContent=translate(kind==='initials'?'initialsDialogTitle':'signatureDialogTitle');$('#signatureDialogNote').textContent=targetField?translate('formSignature')+' · '+translate('signatureDialogNote'):translate('signatureDialogNote');$('#signatureSaveCheckbox').checked=false;$('#signatureImagePreview').hidden=true;$('#signatureImagePreview').removeAttribute('src');$('#signatureImagePlaceholder').hidden=false;$('#signatureImageInput').value='';setSignatureMode('draw');signatureDialog.showModal();requestAnimationFrame(()=>prepareSignatureCanvas());await refreshSavedAsset();}
-      function closeSignatureDialog(){if(signatureDialog.open)signatureDialog.close();signatureDrawing.pointerId=null;signatureUi.targetField=null;}
-      signatureCanvas.addEventListener('pointerdown',beginSignatureStroke);signatureCanvas.addEventListener('pointermove',continueSignatureStroke);signatureCanvas.addEventListener('pointerup',finishSignatureStroke);signatureCanvas.addEventListener('pointercancel',finishSignatureStroke);
+      async function refreshSavedAsset() {
+        const { session, kind } = signatureUi;
+        const saved = await readSavedAsset(kind).catch(() => null);
+        if (session !== signatureUi.session) return;
+        signatureUi.saved = saved;
+        $('#signatureSavedActions').hidden = !saved;
+      }
+      function openSignatureDialog(kind = 'signature', targetField = null) {
+        if (!state.pdf || signatureDialog.open) return;
+        signatureUi.session += 1;
+        signatureUi.kind = kind;
+        signatureUi.targetField = targetField;
+        signatureUi.saved = null;
+        state.selectedId = null;
+        setTool('select');
+        renderOverlays();
+        renderInspector();
+        $('#signatureDialogTitle').textContent = translate(kind === 'initials' ? 'initialsDialogTitle' : 'signatureDialogTitle');
+        $('#signatureDialogNote').textContent = (targetField ? translate('formSignature') + ' · ' : '') + translate('signatureDialogNote');
+        $('#signatureSaveCheckbox').checked = false;
+        $('#signatureSavedActions').hidden = true;
+        $('#signatureDeleteSavedButton').disabled = false;
+        resetSignatureImage();
+        resetSignatureDrawing();
+        setSignatureMode('draw');
+        signatureDialog.showModal();
+        prepareSignatureCanvas();
+        void refreshSavedAsset();
+      }
+      function closeSignatureDialog() {
+        signatureUi.session += 1;
+        if (signatureDialog.open) signatureDialog.close();
+        resetSignatureDrawing();
+        resetSignatureImage();
+        signatureUi.saved = null;
+        signatureUi.targetField = null;
+      }
+      signatureCanvas.addEventListener('pointerdown', beginSignatureStroke);
+      signatureCanvas.addEventListener('pointermove', continueSignatureStroke);
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        signatureCanvas.addEventListener(type, finishSignatureStroke);
+      }
+      new ResizeObserver(() => prepareSignatureCanvas()).observe(signatureCanvas);
+      // Moving between displays can change DPR without a CSS resize. Re-arm
+      // the query at each new density; only one listener is live at a time.
+      function watchSignatureDensity() {
+        const density = window.matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
+        density.addEventListener('change', () => {
+          prepareSignatureCanvas();
+          watchSignatureDensity();
+        }, { once: true });
+      }
+      watchSignatureDensity();
+      for (const radio of document.querySelectorAll('input[name="signatureColor"]')) {
+        radio.addEventListener('change', () => prepareSignatureCanvas(true));
+      }
+      $('#signatureUndoButton').addEventListener('click', undoSignatureStroke);
+      signatureDialog.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.isComposing || signatureUi.mode !== 'draw' ||
+            !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'z') return;
+        event.preventDefault();
+        if (!event.repeat) undoSignatureStroke();
+      });
       $('#signatureButton').addEventListener('click',()=>openSignatureDialog('signature'));$('#initialsButton').addEventListener('click',()=>openSignatureDialog('initials'));$('#imageButton').addEventListener('click',()=>$('#imageInput').click());
       $('#imageInput').addEventListener('change',async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;try{const data=await normalizeImageFile(file);if(!placeImageOverlay(data,'image',.30))AppToast.show({message:translate('pageNotReady'),tone:'warning'});}catch{AppToast.show({message:translate('invalidImage'),tone:'warning',duration:5000});}});
       $('#imageFileFallbackButton').addEventListener('click',()=>$('#imageFileFallbackInput').click());
@@ -3801,8 +4342,37 @@ SOFTWARE.</pre>
       $('#signatureFileFallbackButton').addEventListener('click',()=>$('#signatureFileFallbackInput').click());$('#signatureFileFallbackInput').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(file)loadSignatureImage(file);});
       $('#signatureCloseButton').addEventListener('click',closeSignatureDialog);$('#signatureCancelButton').addEventListener('click',closeSignatureDialog);$('#signatureClearButton').addEventListener('click',clearSignatureCanvas);
       $('#signatureUseSavedButton').addEventListener('click',()=>{if(!signatureUi.saved)return;if(placeImageOverlay(signatureUi.saved,signatureUi.kind,signatureUi.kind==='initials'?.18:.34,signatureUi.targetField))closeSignatureDialog();});
-      $('#signatureDeleteSavedButton').addEventListener('click',async()=>{await deleteSavedAsset(signatureUi.kind);signatureUi.saved=null;$('#signatureSavedActions').hidden=true;AppToast.show({message:translate('savedDeleted')});});
-      $('#signatureUseButton').addEventListener('click',async()=>{const data=currentSignatureData();if(!data){AppToast.show({message:translate('signatureEmpty'),tone:'warning'});return;}if(!placeImageOverlay(data,signatureUi.kind,signatureUi.kind==='initials'?.18:.34,signatureUi.targetField)){AppToast.show({message:translate('pageNotReady'),tone:'warning'});return;}if($('#signatureSaveCheckbox').checked)await writeSavedAsset(signatureUi.kind,data);closeSignatureDialog();});
+      $('#signatureDeleteSavedButton').addEventListener('click', async () => {
+        const { session, kind } = signatureUi;
+        $('#signatureDeleteSavedButton').disabled = true;
+        const deleted = await deleteSavedAsset(kind).catch(() => false);
+        if (session !== signatureUi.session) return;
+        $('#signatureDeleteSavedButton').disabled = false;
+        if (!deleted) {
+          AppToast.show({ message: translate('signatureDeleteFailed'), tone: 'warning' });
+          return;
+        }
+        signatureUi.saved = null;
+        $('#signatureSavedActions').hidden = true;
+        AppToast.show({ message: translate('savedDeleted') });
+      });
+      $('#signatureUseButton').addEventListener('click', async () => {
+        if (!signatureDialog.open) return;
+        const { kind, targetField } = signatureUi;
+        const data = currentSignatureData();
+        if (!data) { AppToast.show({ message: translate('signatureEmpty'), tone: 'warning' }); return; }
+        if (!placeImageOverlay(data, kind, kind === 'initials' ? .18 : .34, targetField)) {
+          AppToast.show({ message: translate('pageNotReady'), tone: 'warning' });
+          return;
+        }
+        const save = $('#signatureSaveCheckbox').checked;
+        // Placement is complete. A slow optional save must not allow a second
+        // placement or close an unrelated dialog opened in the meantime.
+        closeSignatureDialog();
+        if (save && !await writeSavedAsset(kind, data).catch(() => false)) {
+          AppToast.show({ message: translate('signatureSaveFailed'), tone: 'warning' });
+        }
+      });
       signatureDialog.addEventListener('cancel', event => { event.preventDefault(); closeSignatureDialog(); });
       signatureDialog.addEventListener('click', event => {
         if (event.target !== signatureDialog) return;
@@ -3811,9 +4381,34 @@ SOFTWARE.</pre>
         if (outside) closeSignatureDialog();
       });
 
+      const editToolbar = $('#editToolbar');
+      const previousTools = $('#previousToolsButton');
+      const nextTools = $('#nextToolsButton');
+      function updateToolArrows() {
+        previousTools.disabled = editToolbar.scrollLeft <= 1;
+        nextTools.disabled = editToolbar.scrollLeft + editToolbar.clientWidth >= editToolbar.scrollWidth - 1;
+      }
+      function sizeEditToolbar() {
+        const width = editToolbar.parentElement.clientWidth;
+        if (!width) return;
+        // Hidden mobile-only pickers must not reserve slots or receive keyboard focus.
+        const count = [...editToolbar.querySelectorAll('button')].filter(button => button.offsetWidth).length;
+        const minSlot = 60; // Keep the five-character Japanese labels on one line.
+        const overflow = width < count * minSlot;
+        previousTools.hidden = nextTools.hidden = !overflow;
+        editToolbar.classList.toggle('compact', width < 920 || count > 11);
+        const slots = overflow ? Math.max(1, Math.floor(editToolbar.clientWidth / minSlot)) : count;
+        editToolbar.style.setProperty('--tool-slots', slots);
+        updateToolArrows();
+      }
+      window.addEventListener('resize', sizeEditToolbar);
+      editToolbar.addEventListener('scroll', updateToolArrows, { passive: true });
+      previousTools.addEventListener('click', () => editToolbar.scrollBy({ left: -editToolbar.clientWidth }));
+      nextTools.addEventListener('click', () => editToolbar.scrollBy({ left: editToolbar.clientWidth }));
+
       $('#editToolbar').addEventListener('keydown', event => {
         if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-        const buttons = Array.from($('#editToolbar').querySelectorAll('button:not(:disabled)'));
+        const buttons = Array.from($('#editToolbar').querySelectorAll('button:not(:disabled)')).filter(button => button.offsetWidth);
         const index = buttons.indexOf(document.activeElement);
         if (index < 0) return;
         event.preventDefault();
@@ -3914,12 +4509,20 @@ SOFTWARE.</pre>
       $('#exportPdfButton').addEventListener('click', openExportDialog);
       $('#exportCloseButton').addEventListener('click', closeExportDialog);
       $('#exportCancelButton').addEventListener('click', closeExportDialog);
+      $('#preserveTextCheckbox').addEventListener('change', updateTextAppearanceWarning);
+      $('#flattenFormsCheckbox').addEventListener('change', updateRequiredWarning);
+      $('#reviewPrevious').addEventListener('click', () => renderReviewPage(-1));
+      $('#reviewNext').addEventListener('click', () => renderReviewPage(1));
       $('#exportCreateButton').addEventListener('click', runExport);
       $('#exportRetryButton').addEventListener('click', runExport);
       $('#exportErrorCloseButton').addEventListener('click', closeExportDialog);
       $('#exportBackButton').addEventListener('click', () => { revokeExportResult(); setExportView('setup'); requestAnimationFrame(() => $('#exportFilenameInput').focus()); });
       exportDialog.addEventListener('cancel', event => { if (!$('#exportProgress').hidden) { event.preventDefault(); return; } revokeExportResult(); });
-      exportDialog.addEventListener('close', () => { if ($('#exportProgress').hidden) revokeExportResult(); });
+      exportDialog.addEventListener('close', () => {
+        if (exportDialog.open) return;
+        clearFormReview();
+        if ($('#exportProgress').hidden) revokeExportResult();
+      });
       exportDialog.addEventListener('click', event => {
         if (event.target !== exportDialog || !$('#exportProgress').hidden) return;
         const rect = exportDialog.getBoundingClientRect();

@@ -48,10 +48,10 @@ test('phone header scrolls normally while desktop header stays sticky',()=>{
   assert.match(source,/\.pdf-mobile-action-bar:not\(\[hidden\]\) \{/);
 });
 test('PDF control row remains compact and accessible on narrow phones',()=>{
-  assert.match(source,/\.pdf-viewer-controls \{ width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 4px; \}/);
+  assert.match(source,/id="fitButton"[^>]+data-i18n-aria-label="fitWidth"/);
   assert.match(source,/\.pdf-fit-button span, \.pdf-close-button span \{ display: none; \}/);
   assert.match(source,/@media \(max-width: 390px\)/);
-  assert.match(source,/\.pdf-viewer-head \{ padding-inline: 0; \}/);
+  assert.match(source,/id="nextToolsButton"[^>]+data-i18n-aria-label="nextTools"/);
   assert.match(source,/<button class="button pdf-close-button" id="closePdfButton"[^>]+data-i18n-aria-label="closePdf"/);
   assert.match(source,/<span data-i18n="closePdf">PDFを閉じる<\/span>/);
   assert.match(source,/id="fitButton"[^>]+data-i18n-title="fitWidth"/);
@@ -64,7 +64,7 @@ test('Close PDF uses a compact cross icon on desktop and keeps phone tap targets
   assert.match(source,/<path d="M18 6 6 18M6 6l12 12"\/>/);
   assert.doesNotMatch(source,/M14 2H6a2 2 0 0 0-2 2v16/);
   assert.match(source,/\.pdf-close-button svg \{ display: block; width: 18px; height: 18px; \}/);
-  assert.match(source,/flex: 0 0 40px; width: 40px; height: 44px; min-height: 44px; padding: 0;/);
+  assert.match(source,/\.pdf-viewer-head \.pdf-close-button \{[^}]*width: 44px; height: 44px;/);
 });
 test('desktop and phone close controls are red and always ask for confirmation',()=>{
   assert.match(source,/\.pdf-close-button \{ display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #b42318;/);
@@ -93,5 +93,5 @@ test('merged pull requests trigger exactly one versioned GitHub Release',()=>{
   assert.match(workflow,/--generate-notes/);
   assert.match(workflow,/dist\/index\.html#pdf-fill-sign\.html/);
   assert.match(workflow,/dist\/index\.self-extract\.html#pdf-fill-sign\.self-extract\.html/);
-  assert.equal(app.version,'1.0.6');
+  assert.equal(app.version,'1.1.0');
 });

@@ -173,14 +173,14 @@ test('field navigation uses the last focused form control even after a button ta
   controls[3].listeners.keydown(tab);
   assert.ok(!tab.prevented, 'Tab at the last field leaves the form');
 });
-test('save flags added text outside WinAnsi but not ordinary Latin text or vector marks', async () => {
+test('save offers appearance preservation only for affected text or dates, independent of form fields', async () => {
   const { state, context, node, run } = setup();
   Object.assign(context, {
     exportDialog: { open: false, showModal() { this.open = true; } },
     ensureAllFormFieldsScanned: async () => {}, revokeExportResult() {}, updateRequiredWarning() {},
     setExportView() {}, requestAnimationFrame() {}, outputFilename: 'output.pdf'
   });
-  load(context, ['defaultExportFilename', 'sanitizeExportFilename', 'openExportDialog']);
+  load(context, ['defaultExportFilename', 'sanitizeExportFilename', 'needsTextAppearance', 'updateTextAppearanceWarning', 'openExportDialog']);
   state.formOrder = [];
   for (const [type, content, visible] of [
     ['text', '申込書', true], ['text', 'René – € 25', false], ['mark', '✓', false],
@@ -190,6 +190,18 @@ test('save flags added text outside WinAnsi but not ordinary Latin text or vecto
     state.overlays = [{ type, content }];
     await run('openExportDialog()');
     assert.ok(context.exportDialog.open, 'warning does not block saving');
-    assert.equal(node('#textAppearanceWarning').hidden, !visible, content);
+    assert.equal(node('#preserveTextRow').hidden,!visible,content);
+    assert.equal(node('#preserveTextCheckbox').checked,true,'preserve by default');
+    assert.equal(node('#textAppearanceWarning').hidden,true,'no warning while preserving');
+    node('#preserveTextCheckbox').checked=false;
+    run('updateTextAppearanceWarning()');
+    assert.equal(node('#textAppearanceWarning').hidden,!visible,content);
+    assert.equal(node('#flattenFormsRow').hidden,true);
+    context.exportDialog.open=false;
+    state.exportReviewDraft={preserveText:false};
+    await run('openExportDialog()');
+    assert.equal(node('#preserveTextCheckbox').checked,false,'return from a review jump');
+    assert.equal(node('#textAppearanceWarning').hidden,!visible,content);
+    state.exportReviewDraft=null;
   }
 });

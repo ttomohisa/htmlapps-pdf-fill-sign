@@ -13,7 +13,7 @@ function fixture(rotation){const objects=['<< /Type /Catalog /Pages 2 0 R >>','<
  const page=await pdf.getPage(1); const viewport=page.getViewport({scale:1});
  const state={pdf,pdfjs,page:1,viewport,overlays:[],history:[],future:[],formValues:{},formInitialValues:{}};
  const context=vm.createContext({state,PDFJS_EDITOR_PREFIX:'pdfjs_internal_editor_',crypto:require('crypto').webcrypto,requestAnimationFrame:()=>{},setTool:()=>{},renderOverlays:()=>{},renderInspector:()=>{},updateHistoryButtons:()=>{},updateSaveState:()=>{}});
- for(const name of ['cloneOverlayItem','cloneEditState','editStateSignature','pushHistory','commitMutation','selectedOverlay','newOverlayId','viewportRectFromPdfRect','pdfRectFromViewportRect','duplicateSelected','colorToRgbBytes','createStraightInkLine','createInkEntry','viewportRectFromPdfRectForExport','viewportPathToPdf','markToInkEntry','signatureToInkEntry','textToFreeTextEntry','createExportAnnotations']) {
+ for(const name of ['cloneOverlayItem','cloneEditState','editStateSignature','pushHistory','commitMutation','selectedOverlay','newOverlayId','viewportRectFromPdfRect','pdfRectFromViewportRect','duplicateSelected','colorToRgbBytes','createStraightInkLine','createInkEntry','viewportRectFromPdfRectForExport','viewportPathToPdf','markToInkEntry','signatureToInkEntry','textToFreeTextEntry','needsTextAppearance','createExportAnnotations']) {
  const match=source.match(new RegExp(`      (?:async )?function ${name}\\([^]*?(?=\\n      (?:async )?function |\\n      const |\\n      \\$)`)); if(!match)throw Error(name);vm.runInContext(match[0],context);
  }
  const cases=[['text','Copy text'],['date','2026-10-04'],['mark','✓'],['mark','×'],['mark','○'],['signature',''],['initials','']];

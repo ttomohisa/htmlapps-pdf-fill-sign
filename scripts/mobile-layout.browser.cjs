@@ -20,7 +20,8 @@ function syntheticPdf() {
   return Buffer.from(data);
 }
 
-function syntheticAcroFormPdf() {
+function syntheticAcroFormPdf(review = false) {
+  const extraChoice = review ? ' 13 0 R' : '';
   const content = '0.09 0.38 0.31 rg 20 25 120 35 re f\n';
   const blank = 'q 1 w 0 0 0 RG 1 1 18 18 re S Q\n';
   const checked = 'q 1 w 0 0 0 RG 1 1 18 18 re S 2 10 m 8 4 l 17 16 l S Q\n';
@@ -31,14 +32,15 @@ function syntheticAcroFormPdf() {
     '<< /Type /Pages /Kids [3 0 R 11 0 R] /Count 2 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << /Font << /Helv 10 0 R >> >> /Contents 4 0 R /Annots [6 0 R 7 0 R] >>',
     streamObject(content),
-    '<< /Fields [6 0 R 7 0 R 12 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 10 0 R >> >> /NeedAppearances true >>',
-    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (customer) /Rect [20 170 180 196] /V (Original) /DA (/Helv 12 Tf 0 g) /P 3 0 R /F 4 >>',
+    '<< /Fields [6 0 R 7 0 R 12 0 R' + extraChoice + '] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 10 0 R >> >> /NeedAppearances true >>',
+    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (customer) /Rect [20 170 180 196] /V (' + (review ? 'A'.repeat(180) : 'Original') + ') /DA (/Helv 12 Tf 0 g) /P 3 0 R /F 4 >>',
     '<< /Type /Annot /Subtype /Widget /FT /Btn /T (agreed) /Rect [20 120 40 140] /V /Off /AS /Off /P 3 0 R /F 4 /AP << /N << /Off 8 0 R /Yes 9 0 R >> >> >>',
     appearanceObject(blank), appearanceObject(checked),
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << /Font << /Helv 10 0 R >> >> /Contents 4 0 R /Annots [12 0 R] >>',
-    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (otherPage) /Rect [20 170 180 196] /V (Second) /DA (/Helv 12 Tf 0 g) /P 11 0 R /F 4 >>'
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << /Font << /Helv 10 0 R >> >> /Contents 4 0 R /Annots [12 0 R' + extraChoice + '] >>',
+    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (otherPage) /Rect [20 170 180 196] ' + (review ? '/Ff 2 /TU (Street <QA>) /V ()' : '/V (Second)') + ' /DA (/Helv 12 Tf 0 g) /P 11 0 R /F 4 >>'
   ];
+  if (review) objects.push('<< /Type /Annot /Subtype /Widget /FT /Ch /Ff 131074 /T (confirm) /Opt [(Yes)] /Rect [20 115 100 140] /P 11 0 R /F 4 >>');
   let data = '%PDF-1.4\n';
   const offsets = [0];
   objects.forEach((value, index) => {
@@ -90,6 +92,62 @@ async function exerciseAcroFormNavigation(page, label, touch) {
   await expectFocus('agreed', 'uncheck with Space');
   assert.equal(await checkbox.isChecked(), false, label + ': return form to clean state');
   await advance('previous', 'customer');
+}
+
+async function exerciseSaveReview(page, label, phone) {
+  await page.locator('#fileInput').setInputFiles({
+    name:'review.pdf', mimeType:'application/pdf', buffer:syntheticAcroFormPdf(true)
+  });
+  await page.waitForFunction(() => document.querySelector('#fileName').textContent === 'review.pdf' &&
+    document.querySelector('#formLayer input')?.value.length === 180);
+  const save = page.locator(phone ? '#mobileSaveButton' : '#exportPdfButton');
+  const filename = page.locator('#exportFilenameInput');
+  const flatten = page.locator('#flattenFormsCheckbox');
+  const create = page.locator('#exportCreateButton');
+  const jump = issue => page.locator('#reviewFields button[data-issue="' + issue + '"]');
+  const open = async () => { await save.press('Enter'); await page.locator('#exportFilenameInput:focus').waitFor(); };
+  await page.locator('.pdf-tool-button[data-tool="text"]').click();
+  await open();
+  assert.equal(await jump('required').count(), 2, label + ': missing required fields on page two');
+  assert.match(await jump('required').first().innerText(), /Street <QA>/);
+  assert.match(await jump('required').first().innerText(), /2/);
+  assert.match(await jump('overflow').innerText(), /customer/);
+  assert.ok(await create.isDisabled(), label + ': fixed field overflow blocks creation');
+  await filename.fill('Custom QA');
+  await filename.press('Enter');
+  assert.ok(await page.locator('#exportSetup').isVisible(), label + ': Enter cannot bypass fixed text limit');
+  await flatten.press('Space');
+  assert.ok(await create.isEnabled() && !(await jump('overflow').isVisible()), label + ': missing required alone is advisory');
+  await jump('required').first().press('Enter');
+  const street = page.locator('#formLayer input[aria-label="Street <QA>"]:focus');
+  await street.waitFor({timeout:5000});
+  assert.ok(await street.evaluate(el => getComputedStyle(el.parentElement).pointerEvents !== 'none'),
+    label + ': the field accepts pointer input after leaving the text tool');
+  await page.keyboard.press('Tab');
+  const choice = page.locator('#formLayer select[aria-label="confirm"]:focus');
+  await choice.waitFor({timeout:5000});
+  assert.equal(await choice.inputValue(), '', label + ': missing choices cannot look preselected');
+  await choice.press('Home');
+  assert.equal(await choice.inputValue(), 'Yes');
+  await open();
+  assert.equal(await jump('required').count(), 1, label + ': choosing the first option clears the warning');
+  assert.equal(await filename.inputValue(), 'Custom QA');
+  assert.equal(await flatten.isChecked(), false, label + ': draft keeps editable form option');
+  await flatten.press('Space');
+  if (phone) await jump('overflow').tap(); else await jump('overflow').press('Space');
+  const customer = page.locator('#formLayer input[aria-label="customer"]:focus');
+  await customer.waitFor({timeout:5000});
+  assert.equal(await customer.inputValue(), 'A'.repeat(180), label + ': jump never truncates text');
+  await customer.fill('Short');
+  await open();
+  assert.ok(await create.isEnabled() && !(await jump('overflow').isVisible()), label + ': fixed export available after correction');
+  await create.click();
+  await page.locator('#exportDownloadButton').waitFor({timeout:15000});
+  assert.equal(await page.locator('#exportDownloadButton').getAttribute('download'), 'Custom QA.pdf');
+  await page.locator('#exportCloseButton').click();
+  // Undo text and choice edits to restore the clean fixture for the following close checks.
+  await page.locator('#undoButton').click();
+  await page.locator('#undoButton').click();
 }
 
 async function syntheticStamp(page) {
@@ -231,10 +289,10 @@ async function checkViewerControlsOneRow(page, width, height, label) {
   await page.evaluate(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const selectors=['#prevButton','#pageIndicator','#nextButton','#zoomOutButton',
-    '#zoomResetButton','#zoomInButton','#fitButton','#closePdfButton'];
+    '#zoomResetButton','#zoomInButton','#fitButton'];
   // A fit-to-width re-render may scroll the thumbnail rail and the document.
   // Read every rect in a single frame so a scroll cannot simulate a wrapped row.
-  const {boxes,container,geometry}=await page.evaluate(selectors=>{
+  const {boxes,container,geometry,close,file}=await page.evaluate(selectors=>{
     function rect(selector) {
       const el=document.querySelector(selector);
       if (!el || getComputedStyle(el).visibility !== 'visible') return null;
@@ -246,7 +304,7 @@ async function checkViewerControlsOneRow(page, width, height, label) {
       return {name,rect:{x:r.x,width:r.width,right:r.right},padding:st.paddingInlineStart+' '+st.paddingInlineEnd,overflow:st.overflowX};
     });
     return {boxes:selectors.map(selector=>({selector,box:rect(selector)})),
-      container:rect('.pdf-viewer-controls'),geometry};
+      container:rect('.pdf-viewer-controls'),geometry,close:rect('#closePdfButton'),file:rect('.pdf-file-name')};
   },selectors);
   assert.ok(container && boxes.every(item=>item.box),label+': all navigation controls are displayed');
   // The control container may have extra vertical space at short landscape
@@ -262,11 +320,82 @@ async function checkViewerControlsOneRow(page, width, height, label) {
     assert.ok(boxes[index].box.x >= boxes[index-1].box.x+boxes[index-1].box.width-1,
       label+': '+boxes[index].selector+' must not overlap the previous control '+JSON.stringify({previous:boxes[index-1],current:boxes[index],container}));
   }
+  for (const {selector,box} of boxes) {
+    if (selector === '#pageIndicator') continue;
+    assert.ok(box.width >= (width < 360 ? 38 : 44) - 0.5 && box.height >= 44,
+      label + ': ' + selector + ' retains a comfortable tap target');
+  }
+  assert.ok(close && file && close.width >= 44 && close.height >= 44 &&
+    close.x >= file.x + file.width - 1 && close.x + close.width <= width &&
+    close.y + close.height <= rowCenter - 21 && close.y <= file.y + file.height,
+    label + ': Close stays beside the filename and away from navigation ' + JSON.stringify({close,file,rowCenter}));
   assert.equal(await page.locator('#fitButton svg').isVisible(),true,label+': fit icon is visible');
   assert.equal(await page.locator('#closePdfButton svg').isVisible(),true,label+': close PDF icon is visible');
   assert.equal(await page.locator('#closePdfButton span').isVisible(),false,label+': close PDF label is visually compact');
   assert.ok((await page.locator('#closePdfButton').getAttribute('aria-label'))?.length,
     label+': close PDF retains an accessible label');
+}
+
+async function checkEditingTools(page, width, height, label) {
+  const clippedControls = await page.locator('.pdf-viewer-head').evaluate(head => {
+    const frame = head.getBoundingClientRect();
+    return [...head.querySelectorAll('button,#pageIndicator')].filter(control => {
+      const r = control.getBoundingClientRect();
+      return r.width && (r.left < frame.left - 1 || r.right > frame.right + 1 ||
+        control.scrollWidth > control.clientWidth + 1);
+    }).map(control => control.id);
+  });
+  assert.deepEqual(clippedControls, [], label + ': all PDF controls fit inside the viewer');
+  const toolbar = page.locator('#editToolbar');
+  const first = toolbar.locator('[data-tool="select"]');
+  const next = page.locator('#nextToolsButton');
+  const back = page.locator('#previousToolsButton');
+  const layout = await toolbar.evaluate(bar => {
+    const area = bar.getBoundingClientRect();
+    const controls = [...bar.querySelectorAll('button')].filter(b => b.offsetWidth > 0);
+    return {
+      overflow:bar.scrollWidth > bar.clientWidth + 1,
+      clipped:controls.filter(button => {
+        const r = button.getBoundingClientRect();
+        return r.left < area.right - 1 && r.right > area.left + 1 &&
+          (r.left < area.left - 1 || r.right > area.right + 1);
+      }).map(button => button.title),
+      tools:controls.map(button => ({
+        name:button.title || button.innerText,
+        visibleLabel:!button.matches('.pdf-tool-button') || button.querySelector('span').offsetWidth > 0,
+        fits:button.scrollWidth <= button.clientWidth + 1 && button.scrollHeight <= button.clientHeight + 1,
+        width:button.offsetWidth, height:button.offsetHeight
+      }))
+    };
+  });
+  assert.equal(await toolbar.evaluate(el => el.scrollLeft), 0, label + ': editing starts at Select');
+  assert.deepEqual(layout.clipped, [], label + ': no tool is cut in half at the edge');
+  for (const tool of layout.tools) {
+    assert.ok(tool.visibleLabel && tool.fits, label + ': tool labels fit ' + tool.name);
+    if (isPhone(width,height)) assert.ok(tool.width >= 44 && tool.height >= 44, label + ': tool tap size ' + tool.name);
+  }
+  assert.equal(await next.isVisible(), layout.overflow, label + ': visible continuation when tools overflow');
+  if (layout.overflow) {
+    assert.ok(await next.isEnabled() && await back.isDisabled(), label + ': only forward at start');
+    await next.click();
+    await page.waitForFunction(() => document.querySelector('#editToolbar').scrollLeft > 1 &&
+      !document.querySelector('#previousToolsButton').disabled);
+    assert.equal(await first.getAttribute('aria-pressed'), 'true', label + ': browsing tools does not select them');
+    await back.click();
+    await page.waitForFunction(() => document.querySelector('#editToolbar').scrollLeft <= 1);
+  }
+  await first.focus();
+  await first.press('End');
+  const last = await toolbar.evaluate(bar => {
+    const r = bar.getBoundingClientRect(), el = document.activeElement, b = el.getBoundingClientRect();
+    return {id:el.id, visible:b.left >= r.left - 1 && b.right <= r.right + 1};
+  });
+  const fallback = page.locator('#imageFileFallbackButton');
+  assert.equal(last.id, await fallback.isVisible() ? 'imageFileFallbackButton' : 'imageButton',
+    label + ': End skips disabled history and hidden fallback');
+  assert.ok(last.visible, label + ': focused tool is fully on screen');
+  await page.keyboard.press('Home');
+  assert.equal(await first.evaluate(el => el.matches(':focus-visible')), true, label + ': Home returns to Select');
 }
 
 async function exerciseActions(page, width, height, label) {
@@ -292,6 +421,7 @@ async function exerciseActions(page, width, height, label) {
   }
   await checkActions(page, width, height, label);
   await checkViewerControlsOneRow(page, width, height, label);
+  await checkEditingTools(page, width, height, label);
 }
 
 // Exercise the actual embedded PDF.js save and reopen path, not just DOM source guards.
@@ -300,6 +430,28 @@ async function exerciseExportRoundTrip(page,label,errors) {
   await page.locator('#overlayLayer').click({position:{x:60,y:75}});
   await page.locator('#contentInput').fill('Round-trip PDF QA');
   await page.locator('#exportPdfButton').click();
+  assert.equal(await page.locator('#preserveTextRow').isVisible(),false,label+': ordinary Latin stays text');
+  await page.locator('#exportCancelButton').click();
+  await page.locator('.pdf-tool-button[data-tool="text"]').first().click();
+  await page.locator('#overlayLayer').click({position:{x:60,y:155}});
+  await page.locator('#contentInput').fill('確認 A01');
+  await page.locator('#colorInput').selectOption('#1456a0');
+  await page.locator('#zoomResetButton').click();
+  await page.waitForFunction(()=>document.querySelector('#zoomLabel').textContent==='100%' &&
+    !document.querySelector('#stageMessage').classList.contains('show'));
+  const size=await page.locator('.pdf-overlay-content.text-appearance canvas').evaluate(c=>({
+    actual:c.getBoundingClientRect().height, expected:parseFloat(c.closest('.pdf-overlay-item').style.height)
+  }));
+  assert.ok(size.expected<18 && Math.abs(size.actual-size.expected)<.1,
+    label+': minimum pointer target must not stretch the text preview '+JSON.stringify(size));
+  await page.locator('#exportPdfButton').click();
+  const preserve=page.locator('#preserveTextCheckbox');
+  assert.ok(await preserve.isVisible() && await preserve.isChecked(),label+': Japanese appearance on by default');
+  assert.equal(await page.locator('#flattenFormsRow').isVisible(),false,label+': independent of forms');
+  await preserve.press('Space');
+  assert.ok(await page.locator('#textAppearanceWarning').isVisible(),label+': opting out warns before saving');
+  await preserve.press('Space');
+  assert.equal(await page.locator('#textAppearanceWarning').isVisible(),false,label+': appearance restored');
   await page.locator('#exportCreateButton').click();
   await page.waitForFunction(() => !document.querySelector('#exportResult').hidden ||
     !document.querySelector('#exportError').hidden, null, {timeout:30000});
@@ -314,6 +466,9 @@ async function exerciseExportRoundTrip(page,label,errors) {
   const output = fs.readFileSync(await download.path());
   assert.equal(output.subarray(0,5).toString('latin1'),'%PDF-',label+': PDF file header');
   assert.ok(output.length>syntheticPdf().length,label+': output contains added content');
+  const pdf=output.toString('latin1');
+  assert.match(pdf,/\/Subtype \/FreeText\b/,label+': Latin remains FreeText');
+  assert.match(pdf,/\/Subtype \/Stamp\b[^\r\n]*\/AP\b/,label+': image appearance stored, not synthesized on reopen');
   await page.locator('#exportCloseButton').click();
   await page.locator('#fileInput').setInputFiles({
     name:'round-trip.pdf',mimeType:'application/pdf',buffer:output
@@ -321,6 +476,13 @@ async function exerciseExportRoundTrip(page,label,errors) {
   await page.waitForFunction(()=>document.querySelector('#fileName')?.textContent==='round-trip.pdf' &&
     !document.querySelector('#stageMessage')?.classList.contains('show'));
   assert.equal((await page.locator('#fileName').textContent()).trim(),'round-trip.pdf',label+': exported PDF reopens');
+  const blue=await page.locator('#pdfCanvas').evaluate(canvas=>{
+    const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let count=0;
+    for(let i=0;i<pixels.length;i+=4) if(pixels[i+2]>pixels[i+1]+25 && pixels[i+1]>pixels[i]+20) count++;
+    return count;
+  });
+  assert.ok(blue>30,label+': blue mixed-script item is visible on reopen');
 }
 
 // Check rendered geometry, including clipping by an ancestor (isVisible alone misses it).
@@ -410,7 +572,7 @@ async function main() {
   try {
     const cases = [];
     for (const language of ['ja', 'en']) {
-      for (const [width, height] of [[1360,900], [PHONE_WIDTH + 1,568], [PHONE_WIDTH,568], [320,568], [360,640], [390,844], [393,252]]) cases.push({file:'dist/index.html', language, width, height});
+      for (const [width, height] of [[1360,900], [PHONE_WIDTH + 1,568], [PHONE_WIDTH,568], [320,568], [360,640], [390,844], [412,860], [393,252]]) cases.push({file:'dist/index.html', language, width, height});
     }
     // Preserve the app's separate landscape-phone width and height boundaries.
     for (const [width,height] of [[900,500],[901,500],[900,501]]) cases.push({file:'dist/index.html',language:'en',width,height});
@@ -527,6 +689,7 @@ async function main() {
         if ((file === 'dist/index.html' && language === 'ja' && [1360,320].includes(width)) || file === 'dist/index.self-extract.html') {
           await exerciseAcroFormNavigation(page, label, isPhone(width, height));
           await exerciseDialogKeyboard(page, label, isPhone(width, height));
+          await exerciseSaveReview(page, label, isPhone(width, height));
         }
         await page.locator(HELP).press('Enter');
         const visibleHelpText = await page.locator('#helpDialog').innerText();

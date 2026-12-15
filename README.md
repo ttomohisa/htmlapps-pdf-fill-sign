@@ -23,7 +23,8 @@ No account or installation is required. To work offline, open the standalone `pd
 - Fill existing text fields, checkboxes, radio buttons, dropdowns and lists, even across pages.
 - On a scan or a PDF without fields, place text, dates, ✓ / × / ○ marks, handwritten signatures, initials or images anywhere on the page.
 - Move, resize, center or duplicate additions. Undo and redo edits to additions and supported form fields.
-- Review pages with thumbnails and zoom, then save a separate copy under a name you choose.
+- Jump from the save dialog to an empty required field or an entry that does not fit.
+- Preserve Japanese text and dates as images without turning the entire page into an image.
 
 ## How to use
 
@@ -32,13 +33,17 @@ No account or installation is required. To work offline, open the standalone `pd
 3. To add something outside an existing field, choose **Text**, **Date**, **Check**, **Cross** or **Circle**, then click or tap the spot on the PDF. Edit text, size and color in **Selected item**.
 4. For a signature, choose **Signature** or **Initials**. Draw with a mouse, finger or pen, or choose **Image**, then press **Use**. For a stamp or photo, choose **Image / stamp** and select a PNG, JPEG or WebP file.
 5. Drag an item to position it. Drag its lower-right handle to resize it. **Duplicate selected item** makes a copy on the same page.
-6. Choose **Save PDF** (on phones, **Save**). Check the file name and any form settings. Choose **Create PDF**, then **Save PDF** to download it. For example, `form.pdf` becomes `form-filled.pdf` by default. Creating the PDF alone does not download it.
+6. Choose **Save PDF** (on phones, **Save**). Check the file name and save options. Choose **Create PDF**, then **Save PDF** to download it. For example, `form.pdf` becomes `form-filled.pdf` by default. Creating the PDF alone does not download it.
 
-**Before submitting:** Open the saved copy in the intended viewer and check print preview. Japanese text added with **Text** can be visible in the editor but missing in another viewer or in print. The save dialog warns about potentially affected text and dates. Fixing the PDF's built-in fields does not change these additions.
+**Before submitting:** Open the saved copy in the intended viewer and check print preview. If text or signatures are missing, make sure the viewer is set to show and print annotations.
+
+### Correct a signature or initials
+
+On the **Draw** tab, choose **Undo stroke** to remove the last line you drew. Choose **Clear** to start over. You can rotate your phone without losing the strokes you have drawn.
 
 ### On a phone
 
-Tap **Tools** and swipe the toolbar sideways for more tools. Pan the PDF with one finger or pinch with two fingers to zoom. **Pages** takes you to the thumbnails. Select an addition and tap **Selected** to adjust it. **Save** stays at the bottom.
+Tap **Tools**. If not all tools fit, use the arrows or swipe the toolbar sideways to see the rest. Pan the PDF with one finger or pinch with two fingers to zoom. **Pages** takes you to the thumbnails. Select an addition and tap **Selected** to adjust it. **Save** stays at the bottom. The red × beside the file name closes the PDF after confirmation.
 
 ### Help and app information
 
@@ -49,7 +54,7 @@ Use **EN / JA** to switch languages without changing your entries. Open **? → 
 | Shortcut | Action |
 | --- | --- |
 | `Tab` / `Shift + Tab` | Next / previous supported PDF form field |
-| `Ctrl` / `⌘` + `Z` | Undo when not typing in a field |
+| `Ctrl` / `⌘` + `Z` | Undo the last stroke while drawing. In the PDF editor, undo the last edit when not typing in a field. |
 | `Ctrl` / `⌘` + `Shift` + `Z` or `Ctrl` / `⌘` + `Y` | Redo |
 | `Ctrl` / `⌘` + wheel | Zoom around the cursor in the PDF preview |
 | `Ctrl` / `⌘` + `D` | Duplicate the selected addition on the same page when not typing |
@@ -62,16 +67,27 @@ Use **EN / JA** to switch languages without changing your entries. Open **? → 
 
 Choose **Center horizontally** or **Center vertically** in **Selected item**. The item moves relative to the displayed page, including rotated or cropped pages, without changing size or content. If the item is too large for one direction, that direction is unavailable.
 
-Undo and redo can change content on a different page without switching pages. Arrow keys in the toolbar move focus between tools. Editor shortcuts are inactive while a dialog is open.
+Undo and redo can change content on a different page without switching pages. Use the left and right arrow keys to move between tools, or Home and End for the first and last available tools. Editor shortcuts are inactive while a dialog is open.
 
-## PDF forms and flattening
+## Before you save
 
-**Fix entered form content** is available for supported built-in PDF fields. It does not affect items you added with the toolbar.
+### Built-in PDF fields
 
-- **On (default):** The app draws the current values and hides the original fields from view and print. This does not remove the underlying form data or redact the PDF. The app reduces text size if needed. If the value still does not fit, shorten it or turn this option off.
-- **Off:** Supported fields stay editable where possible. Check Japanese field values carefully in the saved file, as some viewers may not show them.
+If the save dialog lists fields to review, select a row to go to that field. After editing, reopen the dialog to continue with the same file name and settings.
 
-A warning about empty required fields does not prevent saving. Review those fields before submitting.
+- **Required:** The PDF marks this field as required, but it is empty. You can still save.
+- **Doesn’t fit:** The value still overflows after shrinking. Shorten it or turn off **Fix entered form content** before creating the PDF. For a read-only field, turn the setting off.
+
+**Fix entered form content** is on by default. The app draws values in the orientation of the original fields, even on rotated pages, then hides the fields from view and print. This does not remove the underlying form data or redact the PDF. Turn it off to keep supported fields editable where possible. Some viewers may not display Japanese field values with this option off.
+
+### Items added with Text or Date
+
+**Keep added text visible** appears when an item contains Japanese or other characters the default PDF font cannot display. This option is independent of the setting for built-in fields.
+
+- **On (default):** The app uses fonts on your device to turn just the affected items into images with transparent backgrounds. For example, in a single box containing “山田 A”, the “A” also becomes part of the image. The rest of the page is not converted to an image. You cannot search or edit the image as ordinary text, but its contents may remain in the PDF as alternative text.
+- **Off:** The app saves the items as FreeText annotations without embedding a Japanese font. Some viewers may not display or print them.
+
+Check that your device has fonts for the characters you need. If text does not fit, enlarge the box or shorten the text.
 
 ## Privacy and offline use
 
@@ -85,7 +101,7 @@ Your language preference may be stored locally. **Save on this device** is optio
 
 - Open one PDF at a time, up to 100 MiB. Password-protected files are not supported. You can add items over an XFA page if it renders, but cannot edit its XFA fields.
 - Handwriting and images are **visual signatures**. Placing one in a signature field does not create a certificate-based digital signature. There is no identity check, signature request or audit trail. Editing a previously signed PDF may invalidate its digital signatures. The app warns when it detects them.
-- Text and dates are FreeText annotations without an embedded Japanese font. Check marks, crosses, circles and newly drawn signatures or initials use vector Ink annotations. Signature images, stamps and photos remain raster images.
+- Text and dates with ordinary Latin characters stay as FreeText annotations. Check marks, crosses, circles and newly drawn signatures or initials use vector Ink annotations. Signature images, stamps and photos remain raster images.
 
 ## Browser support
 
@@ -95,7 +111,7 @@ In WebKit 26 tests, opening the saved HTML via `file://` left PDF loading stalle
 
 ## Standalone HTML
 
-Open `pdf-fill-sign.html` directly in your browser. After a local build, use `dist/index.html` or `dist/index.self-extract.html`. Each file works on its own, including over `file://`. See [Offline verification](VERIFY_OFFLINE.md).
+Choose `pdf-fill-sign.html` (readable) or `pdf-fill-sign.self-extract.html` (compressed) from [GitHub Releases](https://github.com/ttomohisa/htmlapps-pdf-fill-sign/releases/latest). They download as `index.html` and `index.self-extract.html` respectively. Open either file in your browser. See [Offline verification](VERIFY_OFFLINE.md).
 
 ## Development and build layout
 
@@ -115,7 +131,7 @@ Open `pdf-fill-sign.html` directly in your browser. After a local build, use `di
 
 ## Build
 
-On Windows PowerShell 7:
+In PowerShell 7 on Windows:
 
 ```powershell
 ./scripts/check-powershell-syntax.ps1
@@ -126,7 +142,7 @@ Copy-Item dist/index.html pdf-fill-sign.html
 
 Generated files are written under `dist/`. Do not edit generated HTML manually.
 
-After a pull request is merged into `main`, the release workflow rebuilds and verifies the standalone artifacts, then creates the version tag from `app.config.json` and a GitHub Release with both the readable and self-extracting HTML files. An existing release is not republished. Merging the PR remains a manual step.
+After a pull request is merged into `main`, the release workflow builds and checks the merged commit. For a new version in `app.config.json`, it creates the matching tag and GitHub Release with both standalone HTML files. It skips tags pointing at a different commit and does not republish an existing release. Merging the PR remains a manual step.
 
 ### Tests
 

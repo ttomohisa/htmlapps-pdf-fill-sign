@@ -60,14 +60,14 @@ test('movement rejects stale selection on an asymmetrically sized other page',()
 test('toolbar arrows change focus without nudging an item or changing the page',()=>{
   for(const selected of [true,false]) {
     const {state,context,node}=setup();keys(context);if(!selected) state.selectedId=null;
-    const buttons=[{focus(){context.document.activeElement=this;}},{focus(){context.document.activeElement=this;}}];
+    const buttons=[36,0,36].map(offsetWidth=>({offsetWidth, focus(){context.document.activeElement=this;}}));
     node('#editToolbar').querySelectorAll=()=>buttons;context.document.activeElement=buttons[0];
     const start=source.indexOf("      $('#editToolbar').addEventListener('keydown'");
     const end=source.indexOf("      $('#mobileActionBar').addEventListener('click'",start);
     vm.runInContext(source.slice(start,end),context);
     const before=plain(state.overlays),e=event({target:buttons[0]});node('#editToolbar').listeners.keydown(e);
     if(!e.stopped)context.keydown(e);
-    assert.equal(context.document.activeElement,buttons[1]);assert.deepEqual(plain(state.overlays),before);assert.equal(state.page,1);assert.equal(state.history.length,0);
+    assert.equal(context.document.activeElement,buttons[2]);assert.deepEqual(plain(state.overlays),before);assert.equal(state.page,1);assert.equal(state.history.length,0);
   }
 });
 test('any open dialog and consumed key event block all global edit/navigation shortcuts',()=>{
