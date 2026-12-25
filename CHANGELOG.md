@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+
 ## 1.1.0
 
 - Add **Keep added text visible**. By default, save each Text or Date item containing characters outside WinAnsi as an image, independently of form settings. Ordinary Latin text stays as text. Turning the option off restores the previous FreeText behavior and shows a display and print warning.

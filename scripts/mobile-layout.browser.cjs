@@ -592,9 +592,9 @@ async function main() {
         await page.locator(HELP).waitFor();
         if (await page.locator('html').getAttribute('lang') !== language) await page.locator(LANGUAGE).click();
         assert.equal((await page.locator('[data-i18n="localBadge"]').textContent()).trim(), language === 'en' ? 'Fully local processing' : '完全ローカル処理', label + ': privacy wording');
-        assert.equal(await page.locator('body > footer').isVisible(), !isPhone(width, height), label + ': informational footer breakpoint');
+        assert.equal(await page.locator('body > footer').isVisible(), page.viewportSize().width > 820, label + ': informational footer breakpoint');
         const badge = page.locator('.local-badge');
-        assert.equal(await badge.isVisible(), !isPhone(width, height), label + ': privacy badge only on desktop');
+        assert.equal(await badge.isVisible(), width > 820 && !isPhone(width, height), label + ': privacy badge only on desktop');
         await auditHeader(page, label);
         const intro = page.locator('.page-intro');
         const description = intro.locator('[data-i18n="lead"]');
@@ -605,7 +605,7 @@ async function main() {
         const picker = page.locator('#selectButton');
         assert.equal(await picker.isVisible(), true, label + ': PDF picker stays visible');
         assert.equal(await picker.isEnabled(), true, label + ': PDF picker works');
-        if (!isPhone(width, height)) {
+        if (width > 820) {
           const footer = page.locator('body > footer');
           assert.equal((await footer.locator('#footerVersion').innerText()).trim(), 'v' + config.version,
             label + ': desktop footer has the current version');
@@ -654,7 +654,7 @@ async function main() {
         // Responsive changes must not leave the informational footer in a stale state.
         await page.setViewportSize({width:PHONE_WIDTH + 1, height});
         await checkViewerControlsOneRow(page, PHONE_WIDTH + 1, height, label + ': wider resize');
-        assert.equal(await page.locator('body > footer').isVisible(), !isPhone(PHONE_WIDTH + 1, height), label + ': wider resize');
+        assert.equal(await page.locator('body > footer').isVisible(), page.viewportSize().width > 820, label + ': wider resize');
         assert.equal(await intro.isVisible(), false, label + ': intro hidden after wider resize');
         assert.equal(await badge.isVisible(), false, label + ': badge hidden after wider resize');
         assert.equal(await page.locator('.app-header').evaluate(el => getComputedStyle(el).position),
@@ -707,8 +707,8 @@ async function main() {
         assert.match(await about.locator('#builtAt').innerText(), /\d{4}-\d{2}-\d{2} .*UTC/, label + ': UTC build time');
         const finalItem = about.locator('[data-i18n="thirdPartyTitle"]');
         await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-        const end = await finalItem.evaluate(el => { const r = el.getBoundingClientRect(), b = el.closest('.dialog-body').getBoundingClientRect(), d = el.closest('dialog').getBoundingClientRect(); return {top:r.top,bottom:r.bottom,clipTop:Math.max(0,b.top,d.top),clipBottom:Math.min(innerHeight,b.bottom,d.bottom)}; });
-        assert.ok(end.top >= end.clipTop - 1 && end.bottom <= end.clipBottom + 1, label + ': final Help guidance reachable ' + JSON.stringify(end));
+        const end = await finalItem.evaluate(el => { el.scrollIntoView({block:'end'}); const r = el.getBoundingClientRect(), b = el.closest('.dialog-body').getBoundingClientRect(), d = el.closest('dialog').getBoundingClientRect(); return {top:r.top,bottom:r.bottom,clipTop:Math.max(0,b.top,d.top),clipBottom:Math.min(innerHeight,b.bottom,d.bottom)}; });
+        assert.ok(end.top >= end.clipTop - 1 && end.bottom <= end.clipBottom + 1, label + ': third-party disclosure reachable ' + JSON.stringify(end));
         await finalItem.press('Enter');
         assert.match(await about.innerText(), /PDF\.js/i, label + ': PDF library attribution');
         const pdfjs = require('../dependencies.json').dependencies.find(entry => entry.id === 'pdfjs-dist');
@@ -766,7 +766,7 @@ async function main() {
         await page.locator('#emptyView').waitFor({state:'visible'});
         assert.equal(await intro.isVisible(), true, label + ': intro returns when PDF is closed');
         assert.equal(await description.isVisible(), true, label + ': short description returns after PDF is closed');
-        assert.equal(await badge.isVisible(), !isPhone(width,height), label + ': privacy badge returns on desktop');
+        assert.equal(await badge.isVisible(), width > 820 && !isPhone(width,height), label + ': privacy badge returns on desktop');
         assert.equal(await page.locator('body').evaluate(el => el.classList.contains('pdf-has-document')), false,
           label + ': reset loaded-PDF state on close');
         assert.deepEqual(errors, [], label + ': console errors');

@@ -19,7 +19,14 @@ const strictGunzip = stored => {
   assert.equal(inflated.engine.bytesWritten + 18, stored.length, 'Exactly one complete single gzip member');
   return zlib.gunzipSync(stored); // Also verify trailer CRC32 and uncompressed size.
 };
+function normalizeAboutBuild(value) {
+  return value.replace(/ data-built="\d{4}-\d\d-\d\d \d\d:\d\d UTC" data-revision="(?:[a-f0-9]{40})?"/g, ' data-built="BUILD_TIME" data-revision=""')
+    .replace(/(https:\/\/github\.com\/ttomohisa\/htmlapps-pdf-fill-sign)\/tree\/[0-9a-f]{40}(?=["<])/g, '$1')
+    .replace(/(<span data-bk-en>Built<\/span><\/dt><dd>)\d{4}-\d\d-\d\d \d\d:\d\d UTC<\/dd>/g, '$1BUILD_TIME</dd>');
+}
+
 const normalized = html => {
+  html = normalizeAboutBuild(html);
   const manifestMatch = html.match(/const BUILD_MANIFEST = ([^\n]+);/);
   const bundleMatch = html.match(/const assetBundle = ([^\n]+);/);
   assert.ok(manifestMatch && bundleMatch, 'Embedded manifest and asset bundle');
