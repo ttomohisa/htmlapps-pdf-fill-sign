@@ -93,5 +93,5 @@ test('merged pull requests trigger exactly one versioned GitHub Release',()=>{
   assert.match(workflow,/--generate-notes/);
   assert.match(workflow,/dist\/index\.html#pdf-fill-sign\.html/);
   assert.match(workflow,/dist\/index\.self-extract\.html#pdf-fill-sign\.self-extract\.html/);
-  assert.equal(app.version,'1.1.0');
+  assert.equal(app.version,'1.1.1');
 });
