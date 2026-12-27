@@ -769,7 +769,7 @@
       border-left: 1px solid var(--line);
       background: var(--surface);
     }
-    .pdf-inspector h3 { margin: 0 0 5px; font-size: 14px; }
+    .pdf-inspector h2 { margin: 0 0 5px; font-size: 14px; }
     .pdf-inspector-empty { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
     .pdf-selection-type { margin: 0 0 13px; color: var(--muted); font-size: 11px; font-weight: 760; }
     .pdf-inspector-field { display: grid; gap: 6px; margin-top: 12px; }
@@ -1160,6 +1160,7 @@
     [data-bk-panel="help"] .dialog-body,[data-bk-panel="help"] .help-body{flex:1 1 auto;min-height:0;overscroll-behavior:contain}
     [data-bk-panel="help"] [data-bk-about] pre{tab-size:2}
     @media(max-width:820px){.local-badge,.local-processing-badge,.app-overview .privacy-chip,#localBadge,[data-i18n=localBadge]{display:none!important}}
+    #stage:focus-visible { outline: 3px solid var(--accent, #176b59); outline-offset: -3px; }
   </style>
 </head>
 <body>
@@ -1306,10 +1307,10 @@
           </div>
         </div>
         <div class="pdf-layout">
-          <aside class="pdf-thumbnails" id="sidebar" data-i18n-aria-label="pageList" aria-label="ページ一覧"></aside>
+          <div role="group" class="pdf-thumbnails" id="sidebar" data-i18n-aria-label="pageList" aria-label="ページ一覧"></div>
           <div class="pdf-stage-shell">
-            <div class="pdf-stage" id="stage">
-              <div class="pdf-page-wrap" id="pageWrap"><canvas id="pdfCanvas"></canvas><div class="pdf-overlay-layer" id="overlayLayer" data-tool="select" data-i18n-aria-label="pdfEditingLayer" aria-label="PDF編集レイヤー"></div><div class="pdf-form-layer" id="formLayer" data-i18n-aria-label="pdfFormFields" aria-label="PDFフォーム入力欄"></div></div>
+            <div class="pdf-stage" id="stage" role="region" data-i18n-aria-label="pdfPagePreview" aria-label="PDFのプレビュー" tabindex="0">
+              <div class="pdf-page-wrap" id="pageWrap"><canvas id="pdfCanvas"></canvas><div class="pdf-overlay-layer" id="overlayLayer" role="group" data-tool="select" data-i18n-aria-label="pdfEditingLayer" aria-label="PDF編集レイヤー"></div><div class="pdf-form-layer" id="formLayer" role="group" data-i18n-aria-label="pdfFormFields" aria-label="PDFフォーム入力欄"></div></div>
               <div class="pdf-stage-state" id="stageMessage" aria-live="polite" aria-atomic="true">
                 <div class="pdf-state-card">
                   <div class="pdf-spinner" id="spinner" aria-hidden="true"></div>
@@ -1318,13 +1319,13 @@
               </div>
             </div>
           </div>
-          <aside class="pdf-inspector" id="inspector" aria-live="polite">
+          <div role="group" class="pdf-inspector" id="inspector" aria-live="polite" aria-label="選択項目" data-i18n-aria-label="inspectorTitle">
             <div id="inspectorEmpty">
-              <h3 data-i18n="inspectorTitle">選択項目</h3>
+              <h2 data-i18n="inspectorTitle">選択項目</h2>
               <p class="pdf-inspector-empty" data-i18n="inspectorEmpty">PDF上の文字・マーク・署名・画像を選択すると、ここで内容やサイズを変更できます。</p>
             </div>
             <div id="inspectorSelection" hidden>
-              <h3 data-i18n="inspectorTitle">選択項目</h3>
+              <h2 data-i18n="inspectorTitle">選択項目</h2>
               <p class="pdf-selection-type" id="selectionType"></p>
               <label class="pdf-inspector-field" id="contentField">
                 <span data-i18n="contentLabel">内容</span>
@@ -1351,7 +1352,7 @@
               <button class="button" id="duplicateOverlayButton" type="button" data-i18n="duplicateItem">選択項目を複製</button>
               <button class="button pdf-delete-button" id="deleteOverlayButton" type="button" data-i18n="deleteItem">選択項目を削除</button>
             </div>
-          </aside>
+          </div>
         </div>
       </div>
     </section>
@@ -1918,7 +1919,7 @@ SOFTWARE.</pre>
           localBadge: '完全ローカル処理',
           dropTitle: 'PDFをここにドロップ', selectPdf: 'PDFを選択', fileLimit: '1ファイル・最大100 MB',
           pdfControls: 'PDFの操作', previousTools: '前のツールを表示', nextTools: '次のツールを表示',
-          previousPage: '前のページ', nextPage: '次のページ', zoomOut: '縮小', zoomIn: '拡大', zoomReset: '100%に戻す', fitWidth: '幅に合わせる', savePdf: 'PDFを保存', closePdf: 'PDFを閉じる', pageList: 'ページ一覧', pdfEditingLayer: 'PDF編集レイヤー', pdfFormFields: 'PDFフォーム入力欄', unsavedChanges: '未保存の変更', savedState: '保存済み', saveStarted: 'PDFの保存を開始しました',
+          previousPage: '前のページ', nextPage: '次のページ', zoomOut: '縮小', zoomIn: '拡大', zoomReset: '100%に戻す', fitWidth: '幅に合わせる', savePdf: 'PDFを保存', closePdf: 'PDFを閉じる', pageList: 'ページ一覧', pdfPagePreview: 'PDFのプレビュー', pdfEditingLayer: 'PDF編集レイヤー', pdfFormFields: 'PDFフォーム入力欄', unsavedChanges: '未保存の変更', savedState: '保存済み', saveStarted: 'PDFの保存を開始しました',
           opening: 'PDFを開いています…', rendering: 'ページを表示しています…',
           tooLarge: 'このPDFは100 MBを超えているため読み込めません。',
           invalid: 'PDFを読み込めませんでした。ファイルが破損しているか、対応していない形式の可能性があります。',
@@ -1974,7 +1975,7 @@ SOFTWARE.</pre>
           localBadge: 'Fully local processing',
           dropTitle: 'Drop a PDF here', selectPdf: 'Choose PDF', fileLimit: 'One file · Up to 100 MB',
           pdfControls: 'PDF controls', previousTools: 'Show previous tools', nextTools: 'Show more tools',
-          previousPage: 'Previous page', nextPage: 'Next page', zoomOut: 'Zoom out', zoomIn: 'Zoom in', zoomReset: 'Reset zoom to 100%', fitWidth: 'Fit width', savePdf: 'Save PDF', closePdf: 'Close PDF', pageList: 'Page list', pdfEditingLayer: 'PDF editing layer', pdfFormFields: 'PDF form fields', unsavedChanges: 'Unsaved changes', savedState: 'Saved', saveStarted: 'PDF download started',
+          previousPage: 'Previous page', nextPage: 'Next page', zoomOut: 'Zoom out', zoomIn: 'Zoom in', zoomReset: 'Reset zoom to 100%', fitWidth: 'Fit width', savePdf: 'Save PDF', closePdf: 'Close PDF', pageList: 'Page list', pdfPagePreview: 'PDF preview', pdfEditingLayer: 'PDF editing layer', pdfFormFields: 'PDF form fields', unsavedChanges: 'Unsaved changes', savedState: 'Saved', saveStarted: 'PDF download started',
           opening: 'Opening PDF…', rendering: 'Rendering page…',
           tooLarge: 'This PDF is larger than 100 MB and cannot be opened.',
           invalid: 'The PDF could not be opened. It may be damaged or use an unsupported format.',

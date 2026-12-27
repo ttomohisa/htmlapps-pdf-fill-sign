@@ -8,7 +8,7 @@ This file is the product contract for PDF Fill & Sign. Implementation decisions 
 - **Japanese name:** PDF記入・署名
 - **Slug:** `pdf-fill-sign`
 - **Repository:** `ttomohisa/htmlapps-pdf-fill-sign`
-- **Target release:** v1.1.1
+- **Target release:** v1.1.2
 - **Current milestone:** v1.1.1: Bilingual labels for PDF editing and form controls.
 - v1.1.0: Added text appearance, signature corrections and field review
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
@@ -935,3 +935,7 @@ Do not delay v1.0 only because additional optional features could still be added
 ## v1.1.1 — 操作要件
 
 PDFの編集レイヤーとフォーム入力欄の読み上げ名を画面の言語に合わせます。
+
+## v1.1.2 — 操作要件
+
+支援技術でページ一覧と選択中の項目を区別できるよう、まとまりごとに名前を付けました。見出しの階層を画面の構成に合わせ、見出し間を順に移動できるようにしました。TabキーでPDFのプレビューに移動し、キーボードでスクロールできます。

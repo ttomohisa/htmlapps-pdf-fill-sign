@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 - 2026-12-27
+
+- The page list and selection settings now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation. Press Tab to focus the PDF preview and scroll with the keyboard.
+
 ## 1.1.1 - 2026-12-26
 
 - Localize the accessible names of the PDF editing layer and form fields.
