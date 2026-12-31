@@ -77,8 +77,8 @@ Undo and redo can change content on a different page without switching pages. Us
 
 If the save dialog lists fields to review, select a row to go to that field. After editing, reopen the dialog to continue with the same file name and settings.
 
-- **Required:** The PDF marks this field as required, but it is empty. You can still save.
-- **Doesn’t fit:** The value still overflows after shrinking. Shorten it or turn off **Fix entered form content** before creating the PDF. For a read-only field, turn the setting off.
+- **Required** means the PDF marks this empty field as required. You can still save.
+- **Doesn’t fit** means the value would need text smaller than 8 pt. Shorten it or turn off **Fix entered form content** before creating the PDF. If the field is read-only, turn the setting off to keep the full value.
 
 **Fix entered form content** is on by default. The app draws values in the orientation of the original fields, even on rotated pages, then hides the fields from view and print. This does not remove the underlying form data or redact the PDF. Turn it off to keep supported fields editable where possible. Some viewers may not display Japanese field values with this option off.
 
@@ -109,6 +109,8 @@ Your language preference may be stored locally. **Save on this device** is optio
 ## Browser support
 
 Chrome and Edge are the primary targets. Firefox, Safari, iOS Safari and Android Chromium are compatibility targets.
+
+If the browser cannot display a PDF, try updating the browser or opening the file in another one. A missing thumbnail still has a page number you can select.
 
 ## Standalone HTML
 
@@ -149,7 +151,7 @@ After a pull request is merged into `main`, the release workflow builds and chec
 
 Run `node --test tests/*.test.cjs tests/*.test.mjs` with Node.js 24. The repository check also verifies the readable, root and decoded self-extract artifacts. Simulated DOM and coordinate tests do not replace browser checks with real PDFs.
 
-Run `node tests/pdf-fixtures.cjs` to write 18 synthetic PDFs to `.cache/test-pdfs/` for manual checks. The signature sample tests the warning only. After building, run `node scripts/mobile-layout.browser.cjs` with Playwright and Chromium installed to exercise these cases and keyboard navigation offline.
+Run `node tests/pdf-fixtures.cjs` to write 19 synthetic PDFs to `.cache/test-pdfs/` for manual checks, including a narrow read-only field. The signature sample tests the warning only. After building, run `node scripts/mobile-layout.browser.cjs` with Playwright and Chromium installed to exercise these cases and keyboard navigation offline.
 
 For an optional PDF round trip after building, run `node tests/verify-duplicate-export.cjs` with `@napi-rs/canvas` available as development tooling. The script uses cached PDF.js to reopen text, dates, marks and vector signatures at all four rotations. Set `PDF_TEST_OUTPUT_DIR` to an existing directory to keep its PDFs.
 

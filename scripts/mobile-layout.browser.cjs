@@ -165,6 +165,42 @@ async function exerciseAcroFormNavigation(page, label, touch) {
   await advance('previous', 'customer');
 }
 
+async function exerciseReadOnlyOverflow(page, label, phone, language) {
+  const name = '19-readonly-narrow.pdf';
+  await openFixture(page, name, pdfFixtures()[name]);
+  const code = page.getByLabel('Code', {exact:true});
+  const note = page.getByLabel('Note', {exact:true});
+  const save = page.locator(phone ? '#mobileSaveButton' : '#exportPdfButton');
+  const create = page.locator('#exportCreateButton');
+  const flatten = page.locator('#flattenFormsCheckbox');
+  const row = page.locator('#reviewFields [data-issue="overflow"]');
+  await note.fill('Form 1234 ABC');
+  await save.press('Enter');
+  await page.locator('#exportFilenameInput:focus').waitFor();
+  assert.ok(await flatten.isChecked() && await create.isDisabled(), label + ': no tiny fixed text');
+  assert.match(await row.innerText(), language === 'ja' ? /Code · 読み取り専用/ : /Code · Read-only/);
+  assert.match(await page.locator('#overflowWarning').innerText(),
+    language === 'ja' ? /8pt.*「入力内容を固定する」をオフ/ : /8 pt.*Turn off “Fix entered form content”/);
+  await page.keyboard.press('Enter');
+  assert.ok(await row.evaluate(el => el === document.activeElement), label + ': Enter focuses the blocking field');
+  if (phone) await row.tap(); else await row.press('Enter');
+  await page.locator('#formLayer .is-readonly:focus').waitFor();
+  assert.ok(await code.isDisabled(), label + ': review navigation keeps the field locked');
+  await save.press('Enter');
+  await page.locator('#exportFilenameInput:focus').waitFor();
+  await flatten.press('Space');
+  assert.ok(await create.isEnabled() && !(await row.isVisible()), label + ': editable export remains available');
+  await create.press('Enter');
+  const download = page.waitForEvent('download');
+  await page.locator('#exportDownloadButton').press('Enter');
+  const bytes = fs.readFileSync(await (await download).path());
+  await page.locator('#exportCloseButton').press('Enter');
+  await openFixture(page, 'reopened-readonly.pdf', bytes);
+  assert.equal(await code.inputValue(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  assert.ok(await code.isDisabled(), label + ': full read-only value and flag survive export');
+  assert.equal(await note.inputValue(), 'Form 1234 ABC');
+}
+
 async function exerciseSaveReview(page, label, phone) {
   await page.locator('#fileInput').setInputFiles({
     name:'review.pdf', mimeType:'application/pdf', buffer:syntheticAcroFormPdf(true)
@@ -477,11 +513,15 @@ async function exerciseActions(page, width, height, label) {
   await page.locator('#viewer').waitFor();
   // A visible viewer/default canvas can precede parsing; wait for the fixture's green shape.
   await page.waitForFunction(() => {
-    const canvas = document.querySelector('#pdfCanvas');
-    if (!canvas || canvas.width <= 1 || canvas.height <= 1) return false;
-    const pixel = canvas.getContext('2d').getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height * .75), 1, 1).data;
-    return document.querySelector('#fileName').textContent === 'synthetic.pdf' && pixel[3] === 255 && pixel[1] > pixel[0] + 20 &&
-      !document.querySelector('#stageMessage').classList.contains('show');
+    const painted = selector => {
+      const canvas = document.querySelector(selector);
+      if (!canvas || canvas.width <= 1 || canvas.height <= 1) return false;
+      const pixel = canvas.getContext('2d').getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height * .75), 1, 1).data;
+      return pixel[3] === 255 && pixel[1] > pixel[0] + 20;
+    };
+    return document.querySelector('#fileName').textContent === 'synthetic.pdf' &&
+      !document.querySelector('#stageMessage').classList.contains('show') &&
+      painted('#pdfCanvas') && painted('#sidebar .pdf-thumb canvas');
   });
   if (width <= PHONE_WIDTH && height >= 568) {
     assert.equal(await page.evaluate(() => window.scrollY), 0, label + ': opening a PDF keeps the header in view');
@@ -663,6 +703,10 @@ async function main() {
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
       page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
       try {
+        // Exercise rendering and save/reopen without relying on the CI browser's built-ins.
+        if (file === 'dist/index.html' && language === 'en' && width === 1360) {
+          await page.addInitScript(() => { delete Map.prototype.getOrInsertComputed; delete Math.sumPrecise; });
+        }
         await page.goto(pathToFileURL(path.resolve(file)).href);
         await page.locator(HELP).waitFor();
         if (await page.locator('html').getAttribute('lang') !== language) await page.locator(LANGUAGE).click();
@@ -766,6 +810,9 @@ async function main() {
           await exerciseSaveReview(page, label, isPhone(width, height));
         }
         if (file === 'dist/index.html' && language === 'en' && width === 1360) await exerciseInputMatrix(page, label);
+        if (file === 'dist/index.html' && (width === 1360 || (width === 320 && height === 640))) {
+          await exerciseReadOnlyOverflow(page, label, isPhone(width, height), language);
+        }
         if (width === 1360 || (width === 320 && height === 640) || file === 'dist/index.self-extract.html') {
           await exercisePreviewNavigation(page, label, language);
         }
