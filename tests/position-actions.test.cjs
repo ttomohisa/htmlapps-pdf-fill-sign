@@ -39,6 +39,7 @@ function centerSetup(options) {
   return app;
 }
 function keys(context) {
+  context.stage=context.$('#stage');
   Object.assign(context,{HTMLInputElement:class Input{},HTMLTextAreaElement:class Textarea{},HTMLSelectElement:class Select{},helpDialog:{open:false},signatureDialog:{open:false},exportDialog:{open:false},window:{addEventListener:(type,fn)=>context.keydown=fn}});
   const start=source.indexOf("      window.addEventListener('keydown', event => {",source.indexOf('function duplicateSelected'));
   const end=source.indexOf("      window.addEventListener('beforeunload'",start);
@@ -68,6 +69,22 @@ test('toolbar arrows change focus without nudging an item or changing the page',
     const before=plain(state.overlays),e=event({target:buttons[0]});node('#editToolbar').listeners.keydown(e);
     if(!e.stopped)context.keydown(e);
     assert.equal(context.document.activeElement,buttons[2]);assert.deepEqual(plain(state.overlays),before);assert.equal(state.page,1);assert.equal(state.history.length,0);
+  }
+});
+test('the focused preview keeps native scrolling even with a selected item or at a page edge',()=>{
+  for (const selected of [true,false]) {
+    const {state,context}=setup();
+    keys(context);
+    if (!selected) state.selectedId=null;
+    const before=plain(state);
+    for (const key of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' ']) {
+      const e=event({key,target:context.stage});
+      context.keydown(e);
+      assert.equal(e.defaultPrevented,false,key);
+      assert.deepEqual(plain(state),before,key);
+    }
+    context.keydown(event({key:'+',ctrlKey:true,target:context.stage}));
+    near(state.scale,1.2);
   }
 });
 test('any open dialog and consumed key event block all global edit/navigation shortcuts',()=>{
@@ -172,12 +189,76 @@ for(const phase of ['getPage','fit','render','forms']) for(const order of [[3,2]
   assert.equal(state.page,3);assert.equal(state.viewport.width,700);assert.equal(state.pageBusy,false);assert.equal(state.renderTask,null);
   run("centerSelected('horizontal')");near(state.overlays[0].x,(700-state.overlays[0].width)/2);
 });
+test('the 100 MiB input limit precedes PDF reads and image decoding',async()=>{
+  const {state,context,run}=centerSetup();
+  const limit=100*1024*1024, messages=[], urls=[];
+  let reads=0, loads=0;
+  state.openRequestId=0;
+  Object.assign(context,{
+    hasUnsavedChanges:()=>false,
+    AppToast:{show:({message})=>messages.push(message)},
+    ensurePdfJs:async()=>{loads++;return {};},
+    console:{error(){}},
+    URL:{createObjectURL:()=>{urls.push('open');return 'blob:fixture';},revokeObjectURL:url=>urls.push(url)},
+    loadImageElement:async()=>{throw new Error('decode failed');}
+  });
+  run(source.match(/const MAX_BYTES = .*?;/)[0]);
+  load(context,['openFile','classifyOpenError','showStage','hideStage','normalizeImageFile','imageErrorMessage','addImageFromInput']);
+  const pdf={name:'test.pdf',type:'application/pdf',size:limit+1,arrayBuffer:async()=>{reads++;throw new Error('invalid');}};
+  const image={type:'image/png',size:limit+1};
+  await context.openFile(pdf);
+  await context.addImageFromInput({target:{files:[image]}});
+  assert.deepEqual(messages,['tooLarge','imageTooLarge']);
+  assert.deepEqual([loads,reads,urls.length],[0,0,0]);
+  await context.openFile({...pdf,size:limit});
+  await context.addImageFromInput({target:{files:[{...image,size:limit}]}});
+  assert.deepEqual([loads,reads],[1,1]);
+  assert.deepEqual(urls,['open','blob:fixture'],'release image URL even on decode failure');
+  assert.deepEqual(messages.slice(2),['invalid','invalidImage']);
+});
+test('a delayed image cannot land in a replacement PDF',async()=>{
+  const {state,context}=setup();
+  const pending=deferred(), placed=[];
+  Object.assign(context,{normalizeImageFile:()=>pending.promise,placeImageOverlay:item=>placed.push(item)});
+  load(context,['addImageFromInput']);
+  const loading=context.addImageFromInput({target:{files:[{}]}});
+  state.generation++;
+  pending.resolve({imageData:'old'});
+  await loading;
+  assert.deepEqual(placed,[]);
+});
+test('a superseded PDF load destroys its own task without hiding the next load',async()=>{
+  const {context,state,run}=centerSetup();
+  const pending=deferred(), started=deferred();
+  let destroyed=0;
+  const previous=state.pdf;
+  state.openRequestId=0;
+  Object.assign(context,{
+    MAX_BYTES:100*1024*1024,hasUnsavedChanges:()=>false,
+    ensurePdfJs:async()=>({getDocument(){
+      started.resolve();
+      return {promise:pending.promise,destroy:async()=>{destroyed++;}};
+    }})
+  });
+  load(context,['openFile','showStage','hideStage','destroyPdfTask']);
+  const opening=context.openFile({name:'first.pdf',type:'application/pdf',size:10,arrayBuffer:async()=>new ArrayBuffer(10)});
+  await started.promise;
+  run('state.openRequestId++');
+  pending.resolve({numPages:1});
+  await opening;
+  assert.equal(destroyed,1);
+  assert.equal(state.pdf,previous);
+  assert.equal(state.opening,true);
+  assert.equal(state.pageBusy,true);
+});
 test('replacement loading keeps positioning disabled after an older render finishes and recovers on load failure',async()=>{
   const {state,context,node,run}=centerSetup();state.openRequestId=0;const runtime=deferred();
   Object.assign(context,{MAX_BYTES:100*1024*1024,hasUnsavedChanges:()=>false,ensurePdfJs:()=>runtime.promise,classifyOpenError:()=> 'invalid',console:{error(){}},file:{name:'replacement.pdf',type:'application/pdf',size:10,arrayBuffer:async()=>new ArrayBuffer(0)}});
-  load(context,['showStage','hideStage','openFile']);const opening=run('openFile(file)');assert.equal(state.opening,true);assert.equal(node('#centerHorizontalButton').disabled,true);
+  load(context,['showStage','hideStage','destroyPdfTask','openFile']);const opening=run('openFile(file)');assert.equal(state.opening,true);assert.equal(node('#centerHorizontalButton').disabled,true);
   run('hideStage()');assert.equal(state.pageBusy,false);assert.equal(node('#centerHorizontalButton').disabled,true);
-  runtime.resolve({getDocument:()=>({promise:Promise.reject(new Error('invalid fixture'))})});await opening;
+  let destroyed=false;
+  runtime.resolve({getDocument:()=>({promise:Promise.reject(new Error('invalid fixture')),destroy:async()=>{destroyed=true;}})});await opening;
+  assert.equal(destroyed,true,'a failed PDF load releases its task');
   assert.equal(state.opening,false);assert.equal(node('#centerHorizontalButton').disabled,false);assert.equal(state.overlays.length,1);
 });
 

@@ -51,6 +51,8 @@ Use **EN / JA** to switch languages without changing your entries. Open **? → 
 
 ### Keyboard shortcuts
 
+Press `Tab` to focus the PDF preview. Use the arrow keys or `Page Up` / `Page Down` to scroll within the page, even when an item is selected. Use the page buttons or thumbnails to switch pages. The thumbnail list identifies the current page for screen readers. Closing the PDF returns focus to **Choose PDF**.
+
 | Shortcut | Action |
 | --- | --- |
 | `Tab` / `Shift + Tab` | Next / previous supported PDF form field |
@@ -60,7 +62,7 @@ Use **EN / JA** to switch languages without changing your entries. Open **? → 
 | `Ctrl` / `⌘` + `D` | Duplicate the selected addition on the same page when not typing |
 | `Delete` / `Backspace` | Delete the selected Browser Kitty item when not typing |
 | `Esc` | Clear the current selection/tool |
-| Arrow keys | Move the selected Browser Kitty item |
+| Arrow keys | Move a focused addition |
 | `Shift` + Arrow | Move it by a larger amount |
 
 ### Centering additions
@@ -99,15 +101,14 @@ Your language preference may be stored locally. **Save on this device** is optio
 
 ## Limitations
 
-- Open one PDF at a time, up to 100 MiB. Password-protected files are not supported. You can add items over an XFA page if it renders, but cannot edit its XFA fields.
+- Open one PDF at a time. Each PDF or image, including stamps, signatures and initials, can be up to 100 MiB.
+- Password-protected PDFs are not supported. You cannot edit XFA fields, but you can add text or signatures to pages that display and fill supported standard fields (AcroForm) in the same PDF.
 - Handwriting and images are **visual signatures**. Placing one in a signature field does not create a certificate-based digital signature. There is no identity check, signature request or audit trail. Editing a previously signed PDF may invalidate its digital signatures. The app warns when it detects them.
 - Text and dates with ordinary Latin characters stay as FreeText annotations. Check marks, crosses, circles and newly drawn signatures or initials use vector Ink annotations. Signature images, stamps and photos remain raster images.
 
 ## Browser support
 
 Chrome and Edge are the primary targets. Firefox, Safari, iOS Safari and Android Chromium are compatibility targets.
-
-In WebKit 26 tests, opening the saved HTML via `file://` left PDF loading stalled. If this happens, try opening the same file in Chrome.
 
 ## Standalone HTML
 
@@ -147,6 +148,8 @@ After a pull request is merged into `main`, the release workflow builds and chec
 ### Tests
 
 Run `node --test tests/*.test.cjs tests/*.test.mjs` with Node.js 24. The repository check also verifies the readable, root and decoded self-extract artifacts. Simulated DOM and coordinate tests do not replace browser checks with real PDFs.
+
+Run `node tests/pdf-fixtures.cjs` to write 18 synthetic PDFs to `.cache/test-pdfs/` for manual checks. The signature sample tests the warning only. After building, run `node scripts/mobile-layout.browser.cjs` with Playwright and Chromium installed to exercise these cases and keyboard navigation offline.
 
 For an optional PDF round trip after building, run `node tests/verify-duplicate-export.cjs` with `@napi-rs/canvas` available as development tooling. The script uses cached PDF.js to reopen text, dates, marks and vector signatures at all four rotations. Set `PDF_TEST_OUTPUT_DIR` to an existing directory to keep its PDFs.
 

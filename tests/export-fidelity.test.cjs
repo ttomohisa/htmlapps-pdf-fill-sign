@@ -189,29 +189,69 @@ test('Math.sumPrecise fallback compensates floating-point cancellation',()=>{
   assert.equal(vm.runInContext('fallbackPreciseSum([Infinity,1])',sandbox),Infinity);
   assert.ok(Number.isNaN(vm.runInContext('fallbackPreciseSum([Infinity,-Infinity])',sandbox)));
 });
-test('embedded PDF.js main and worker both receive the precision fallback',async()=>{
-  let capturedBlob;
+test('concurrent PDF opens share one worker URL and preserve it for back/forward cache restores',async()=>{
+  let capturedBlob, pagehide, imports=0;
+  const revoked=[];
   const module={GlobalWorkerOptions:{}};
   const sandbox=vm.createContext({
-    state:{pdfjs:null,workerUrl:null},
+    state:{pdfjs:null,pdfjsReady:null},
+    location:{protocol:'https:'},
+    blobUrls:new Set(),
+    window:{addEventListener(type,fn){assert.equal(type,'pagehide');pagehide=fn;}},
     Blob,
-    URL:{createObjectURL:blob=>{capturedBlob=blob;return 'blob:pdf-worker-test';}},
+    URL:{createObjectURL:blob=>{capturedBlob=blob;return 'blob:pdf-worker-test';},revokeObjectURL:url=>revoked.push(url)},
     StandaloneAssets:{
-      importModule:async()=>module,
+      importModule:async()=>{imports++;if(imports===1) throw new Error('failed import');return module;},
       bytesAsync:async()=>Buffer.from('export const workerReady = true;')
     }
   });
+  vm.runInContext(functions("window.addEventListener('pagehide'",'const translations ='),sandbox);
   vm.runInContext(functions('function fallbackPreciseSum(', 'function classifyOpenError('),sandbox);
-  const loaded=await vm.runInContext('ensurePdfJs()',sandbox);
-  assert.equal(loaded,module);
+  await assert.rejects(sandbox.ensurePdfJs(),/failed import/);
+  const loaded=await Promise.all([sandbox.ensurePdfJs(),sandbox.ensurePdfJs()]);
+  assert.equal(imports,2,'one failed import, then one shared retry');
+  assert.ok(loaded.every(value=>value===module));
   assert.equal(module.GlobalWorkerOptions.workerSrc,'blob:pdf-worker-test');
   const body=await capturedBlob.text();
   assert.match(body,/Math\.sumPrecise = function fallbackPreciseSum/);
   assert.ok(body.endsWith('export const workerReady = true;'));
   assert.equal(typeof vm.runInContext('Math.sumPrecise',sandbox),'function');
+  pagehide({persisted:true});
+  assert.deepEqual(revoked,[]);
+  assert.equal(await sandbox.ensurePdfJs(),module);
+  pagehide({persisted:false});
+  assert.deepEqual(revoked,['blob:pdf-worker-test']);
+  assert.equal(sandbox.blobUrls.size,0);
+});
+test('a local worker releases its script after startup and stays available until page exit',async()=>{
+  const events=[];
+  let pagehide;
+  class Worker {
+    constructor(url,options) {
+      events.push(['start',url,options.type]);
+      queueMicrotask(()=>this.onmessage({data:{action:'ready'}}));
+    }
+    terminate() {events.push('terminate');}
+  }
+  const module={PDFWorker:{create:({port})=>({port,destroy(){events.push('destroy');}})}};
+  const sandbox=vm.createContext({
+    state:{}, location:{protocol:'file:'}, blobUrls:new Set(), Blob, Worker,
+    window:{addEventListener(type,fn){assert.equal(type,'pagehide');pagehide=fn;}},
+    URL:{createObjectURL:()=>'blob:worker',revokeObjectURL:url=>events.push(['release',url])},
+    StandaloneAssets:{importModule:async()=>module,bytesAsync:async()=>Buffer.from('')}
+  });
+  vm.runInContext(functions("window.addEventListener('pagehide'",'const translations ='),sandbox);
+  vm.runInContext(functions('function fallbackPreciseSum(', 'function classifyOpenError('),sandbox);
+  await sandbox.ensurePdfJs();
+  assert.ok(sandbox.state.fileWorker.port instanceof Worker);
+  pagehide({persisted:true});
+  await sandbox.ensurePdfJs();
+  assert.deepEqual(events,[['start','blob:worker','module'],['release','blob:worker']]);
+  pagehide({persisted:false});
+  assert.deepEqual(events.slice(2),['destroy','terminate']);
 });
 test('digitally signed PDFs show a localized warning in the export dialog',()=>{
-  assert.match(source,/typeof pdf\.getSignatures === 'function' \? await pdf\.getSignatures\(\)/);
+  assert.match(source,/pdf\.getSignatures\(\)/);
   assert.match(source,/id="existingSignatureWarning"[^>]*data-i18n="existingSignatureWarning"/);
   assert.match(source,/\$\('#existingSignatureWarning'\)\.hidden = !state\.hasExistingSignatures/);
   assert.match(source,/existingSignatureWarning: 'このPDFにはデジタル署名が含まれています/);

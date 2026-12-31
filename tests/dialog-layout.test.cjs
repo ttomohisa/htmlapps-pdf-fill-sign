@@ -27,15 +27,14 @@ test('an open modal locks the underlying document scroll', () => {
   assert.match(css, /html:has\(dialog\[open\]\)\s*\{[^}]*overflow:\s*hidden/);
 });
 
-test('phone footer hides without removing loaded PDF action bar', () => {
+test('the 820px informational footer breakpoint is independent of the phone action bar', () => {
+  assert.match(css, /@media\s*\(max-width:\s*820px\)\s*\{\s*\[data-bk-footer\]\s*\{\s*display:\s*none/);
   const mobile = css.slice(css.indexOf('@media (max-width: 640px)'), css.indexOf('@media (max-width: 390px)'));
-  assert.match(mobile, /footer\s*\{\s*display:\s*none;?\s*\}/);
   assert.match(mobile, /\.pdf-mobile-action-bar:not\(\[hidden\]\)\s*\{[^}]*display:\s*grid/);
   assert.match(mobile, /body\.pdf-has-mobile-actions\s*\{[^}]*padding-bottom:/);
 });
-test('existing landscape-phone mode also hides only the informational footer', () => {
+test('landscape phones keep their action bar', () => {
   const landscape = css.slice(css.indexOf('@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape)'));
-  assert.match(landscape, /footer\s*\{\s*display:\s*none;?\s*\}/);
   assert.match(landscape, /\.pdf-mobile-action-bar:not\(\[hidden\]\)\s*\{[^}]*display:\s*grid/);
 });
 
@@ -61,11 +60,13 @@ function signaturePad() {
   };
   const ctx = vm.createContext({
     window: { devicePixelRatio: 2 }, signatureCanvas, signatureContext, signatureDialog: {open:true},
-    $: selector => controls[selector], selectedSignatureColor: () => '#20211f'
+    $: selector => controls[selector], translate: key => key, selectedSignatureColor: () => '#20211f'
   });
   const between = (begin, end) => source.slice(source.indexOf(begin), source.indexOf(end, source.indexOf(begin)));
   vm.runInContext(between('const signatureDrawing =', 'const IMAGE_MAX_DIMENSION') +
     between('function prepareSignatureCanvas(', 'function trimmedSignatureData(') +
+    between('const MAX_BYTES =', 'const MAX_FONT_SIZE =') +
+    between('async function normalizeImageFile(', 'async function addImageFromInput(') +
     between('function resetSignatureImage(', 'function setSignatureMode(') +
     between('function updateSignatureUseButton(', 'function placeImageOverlay(') +
     'this.ui = signatureUi;', ctx);
@@ -111,6 +112,22 @@ test('one-stroke Undo stays inside the signature pad and leaves no usable empty 
   assert.equal(lines.length,0);
   assert.equal(controls['#signatureUseButton'].disabled,true);
   assert.equal(controls['#signatureUndoButton'].disabled,true);
+});
+
+test('oversized images show a retryable warning inside the signature or initials dialog', async () => {
+  const {ctx, controls} = signaturePad();
+  ctx.ui.mode = 'image';
+  const placeholder = controls['#signatureImagePlaceholder'];
+  await ctx.loadSignatureImage({type:'image/png', size:100 * 1024 * 1024 + 1});
+  assert.equal(placeholder.hidden, false);
+  assert.equal(placeholder.textContent, 'imageTooLarge');
+  assert.equal(controls['#signatureUseButton'].disabled, true);
+  ctx.normalizeImageFile = async () => ({imageData:'small'});
+  await ctx.loadSignatureImage({type:'image/png', size:128});
+  assert.equal(placeholder.hidden, true);
+  assert.equal(controls['#signatureUseButton'].disabled, false);
+  ctx.resetSignatureImage();
+  assert.equal(placeholder.textContent, 'signatureImagePrompt');
 });
 
 test('only the current signature image can finish loading, never after Clear', async () => {
