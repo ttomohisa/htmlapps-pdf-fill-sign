@@ -10,48 +10,119 @@ const config = require('../app.config.json');
 const HELP = "#helpButton", LANGUAGE = "#languageButton", CLOSE = "#closeHelpButton";
 const artifacts = path.resolve('test-results/mobile-layout');
 
-function syntheticPdf() {
-  const stream = '0.09 0.38 0.31 rg 30 30 140 60 re f\n';
-  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << >> /Contents 4 0 R >>', `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream`];
-  let data = '%PDF-1.4\n'; const offsets = [0];
-  objects.forEach((value, index) => { offsets.push(Buffer.byteLength(data)); data += `${index + 1} 0 obj\n${value}\nendobj\n`; });
-  const xref = Buffer.byteLength(data);
-  data += `xref\n0 5\n0000000000 65535 f \n${offsets.slice(1).map(n => String(n).padStart(10,'0') + ' 00000 n \n').join('')}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Buffer.from(data);
+const { syntheticPdf, syntheticAcroFormPdf, pdfFixtures, xfaPdf } = require('../tests/pdf-fixtures.cjs');
+
+async function openFixture(page, name, buffer) {
+  await page.locator('#fileInput').setInputFiles({name, mimeType:'application/pdf', buffer});
+  await page.waitForFunction(name => document.querySelector('#fileName').textContent === name &&
+    !document.querySelector('#stageMessage').classList.contains('show'), name, {timeout:10000});
 }
 
-function syntheticAcroFormPdf(review = false) {
-  const extraChoice = review ? ' 13 0 R' : '';
-  const content = '0.09 0.38 0.31 rg 20 25 120 35 re f\n';
-  const blank = 'q 1 w 0 0 0 RG 1 1 18 18 re S Q\n';
-  const checked = 'q 1 w 0 0 0 RG 1 1 18 18 re S 2 10 m 8 4 l 17 16 l S Q\n';
-  const streamObject = data => '<< /Length ' + Buffer.byteLength(data) + ' >>\nstream\n' + data + 'endstream';
-  const appearanceObject = data => '<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 20 20] /Resources << >> /Length ' + Buffer.byteLength(data) + ' >>\nstream\n' + data + 'endstream';
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R /AcroForm 5 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R 11 0 R] /Count 2 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << /Font << /Helv 10 0 R >> >> /Contents 4 0 R /Annots [6 0 R 7 0 R] >>',
-    streamObject(content),
-    '<< /Fields [6 0 R 7 0 R 12 0 R' + extraChoice + '] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 10 0 R >> >> /NeedAppearances true >>',
-    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (customer) /Rect [20 170 180 196] /V (' + (review ? 'A'.repeat(180) : 'Original') + ') /DA (/Helv 12 Tf 0 g) /P 3 0 R /F 4 >>',
-    '<< /Type /Annot /Subtype /Widget /FT /Btn /T (agreed) /Rect [20 120 40 140] /V /Off /AS /Off /P 3 0 R /F 4 /AP << /N << /Off 8 0 R /Yes 9 0 R >> >> >>',
-    appearanceObject(blank), appearanceObject(checked),
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << /Font << /Helv 10 0 R >> >> /Contents 4 0 R /Annots [12 0 R' + extraChoice + '] >>',
-    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (otherPage) /Rect [20 170 180 196] ' + (review ? '/Ff 2 /TU (Street <QA>) /V ()' : '/V (Second)') + ' /DA (/Helv 12 Tf 0 g) /P 11 0 R /F 4 >>'
-  ];
-  if (review) objects.push('<< /Type /Annot /Subtype /Widget /FT /Ch /Ff 131074 /T (confirm) /Opt [(Yes)] /Rect [20 115 100 140] /P 11 0 R /F 4 >>');
-  let data = '%PDF-1.4\n';
-  const offsets = [0];
-  objects.forEach((value, index) => {
-    offsets.push(Buffer.byteLength(data));
-    data += (index + 1) + ' 0 obj\n' + value + '\nendobj\n';
+async function exercisePreviewNavigation(page, label, language) {
+  await openFixture(page, 'pages.pdf', syntheticPdf({pages:8, width:595, height:842}));
+  const thumbs = page.locator('#sidebar .pdf-thumb');
+  const current = page.locator('#sidebar [aria-current="page"]');
+  const expectPage = async number => {
+    await page.locator(`#sidebar [data-page="${number}"][aria-current="page"]`).waitFor({timeout:5000});
+    assert.equal(await current.count(), 1, label + ': exactly one current page');
+    assert.equal(await page.locator('#pageIndicator').innerText(), number + ' / 8');
+  };
+  await expectPage(1);
+  await page.locator('#nextButton').focus();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (let number = 2; number <= 8; number++) {
+    await page.keyboard.press('Enter');
+    await expectPage(number);
+  }
+  assert.equal(await page.evaluate(() => scrollY), 0, label + ': following the current thumbnail keeps the document still');
+  assert.ok(await current.evaluate(el => {
+    const rail = el.parentElement.getBoundingClientRect();
+    const thumb = el.getBoundingClientRect();
+    return thumb.top >= rail.top - 1 && thumb.bottom <= rail.bottom + 1 &&
+      thumb.left >= rail.left - 1 && thumb.right <= rail.right + 1;
+  }), label + ': the thumbnail list scrolls to the last page');
+  await thumbs.first().press('Enter');
+  await expectPage(1);
+  await page.locator('#zoomResetButton').press('Enter');
+  await page.waitForFunction(() => document.querySelector('#zoomLabel').textContent === '100%' &&
+    !document.querySelector('#stageMessage').classList.contains('show'));
+  await page.locator('#zoomInButton').press('Enter');
+  await page.waitForFunction(() => document.querySelector('#zoomLabel').textContent === '120%' &&
+    !document.querySelector('#stageMessage').classList.contains('show'));
+
+  await thumbs.last().focus();
+  await page.keyboard.press('Tab');
+  const preview = page.getByRole('region', {name: language === 'ja' ? 'PDFのプレビュー' : 'PDF preview'});
+  assert.ok(await preview.evaluate(el => el.matches(':focus-visible')), label + ': Tab reaches the preview');
+  const overflow = await preview.evaluate(el => {
+    el.scrollTo({left:0, top:0, behavior:'instant'});
+    return [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight];
   });
-  const xref = Buffer.byteLength(data);
-  data += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n' +
-    offsets.slice(1).map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('') +
-    'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
-  return Buffer.from(data);
+  assert.ok(overflow.every(delta => delta > 0), label + ': preview must overflow on both axes ' + overflow);
+  for (const [key, axis, direction] of [['ArrowRight','scrollLeft',1], ['ArrowLeft','scrollLeft',-1],
+                                        ['PageDown','scrollTop',1], ['PageUp','scrollTop',-1]]) {
+    // Let each native key scroll finish before reversing direction. Setting the
+    // midpoint during an in-flight scroll can be ignored by Chromium on Windows.
+    const start = await preview.evaluate((el, axis) => el[axis], axis);
+    await page.keyboard.press(key);
+    await page.waitForFunction(async ([axis, start, direction]) => {
+      const stage = document.querySelector('#stage');
+      const position = stage[axis];
+      if ((position - start) * direction <= 0) return false;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return stage[axis] === position;
+    }, [axis, start, direction], {timeout:3000});
+    await expectPage(1);
+  }
+  await page.locator('#fitButton').press('Enter');
+  await page.locator('#stageMessage.show').waitFor({state:'hidden'});
+  await page.locator('.pdf-tool-button[data-tool="check"]').click();
+  await page.locator('#overlayLayer').click({position:{x:60, y:75}});
+  const gap = await page.locator('#duplicateOverlayButton').evaluate(button => {
+    const a = document.querySelector('#centerVerticalButton').getBoundingClientRect();
+    const b = button.getBoundingClientRect();
+    return Math.max(b.top - a.bottom, b.left - a.right);
+  });
+  assert.ok(gap >= 7, label + ': Duplicate is separate from the centering buttons');
+  await page.locator('#undoButton').press('Enter');
+}
+
+async function exerciseInputMatrix(page, label) {
+  const inputs = pdfFixtures();
+  const toast = page.locator('#appToast.show #appToastMessage');
+  for (const [name, buffer] of Object.entries(inputs)) {
+    if (name === '14-password.pdf' || name === '18-corrupt.pdf') {
+      const previous = await page.locator('#fileName').innerText();
+      await page.locator('#fileInput').setInputFiles({name, mimeType:'application/pdf', buffer});
+      await toast.filter({hasText:name === '14-password.pdf' ? /password-protected/ : /could not be opened/}).waitFor();
+      assert.equal(await page.locator('#fileName').innerText(), previous, label + ': failed replacement retains PDF');
+      continue;
+    }
+    await openFixture(page, name, buffer);
+    const fields = page.locator('#formLayer');
+    switch (name) {
+      case '08-acroform-text.pdf': assert.equal(await fields.locator('input').inputValue(), 'Sample'); break;
+      case '09-acroform-checkbox.pdf': assert.equal(await fields.getByRole('checkbox').count(), 1); break;
+      case '10-acroform-radio.pdf': assert.equal(await fields.getByRole('radio').count(), 2); break;
+      case '11-acroform-dropdown.pdf': assert.equal(await fields.locator('select').inputValue(), 'A'); break;
+      case '12-acroform-multiline.pdf': assert.equal(await fields.locator('textarea').inputValue(), 'First\nSecond'); break;
+      case '13-japanese-form.pdf': assert.equal(await fields.getByLabel('氏名').inputValue(), '山田'); break;
+      case '15-digital-signature.pdf': await toast.filter({hasText:/digital signatures/}).waitFor(); break;
+      case '16-xfa.pdf':
+        await toast.filter({hasText:/XFA/}).waitFor();
+        assert.equal(await fields.locator('.pdf-form-control').count(), 0);
+        break;
+      case '17-large-pages.pdf':
+        await toast.filter({hasText:/many pages/}).waitFor();
+        assert.equal(await page.locator('#sidebar .pdf-thumb').count(), 201);
+        break;
+    }
+  }
+  await openFixture(page, 'hybrid.pdf', xfaPdf(true));
+  await toast.filter({hasText:/XFA/}).waitFor();
+  assert.ok(await page.getByLabel('Standard', {exact:true}).isEditable(), label + ': hybrid AcroForm is usable');
+  await openFixture(page, 'plain.pdf', inputs['01-basic.pdf']);
+  assert.equal(await toast.isVisible(), false, label + ': old warnings leave with their document');
 }
 
 async function exerciseAcroFormNavigation(page, label, touch) {
@@ -290,7 +361,6 @@ async function checkViewerControlsOneRow(page, width, height, label) {
     requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const selectors=['#prevButton','#pageIndicator','#nextButton','#zoomOutButton',
     '#zoomResetButton','#zoomInButton','#fitButton'];
-  // A fit-to-width re-render may scroll the thumbnail rail and the document.
   // Read every rect in a single frame so a scroll cannot simulate a wrapped row.
   const {boxes,container,geometry,close,file}=await page.evaluate(selectors=>{
     function rect(selector) {
@@ -410,8 +480,13 @@ async function exerciseActions(page, width, height, label) {
     const canvas = document.querySelector('#pdfCanvas');
     if (!canvas || canvas.width <= 1 || canvas.height <= 1) return false;
     const pixel = canvas.getContext('2d').getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height * .75), 1, 1).data;
-    return document.querySelector('#fileName').textContent === 'synthetic.pdf' && pixel[3] === 255 && pixel[1] > pixel[0] + 20;
+    return document.querySelector('#fileName').textContent === 'synthetic.pdf' && pixel[3] === 255 && pixel[1] > pixel[0] + 20 &&
+      !document.querySelector('#stageMessage').classList.contains('show');
   });
+  if (width <= PHONE_WIDTH && height >= 568) {
+    assert.equal(await page.evaluate(() => window.scrollY), 0, label + ': opening a PDF keeps the header in view');
+    assert.ok((await page.locator('#fileName').boundingBox()).y >= 0, label + ': file name remains visible');
+  }
   if (isPhone(width, height)) {
     assert.equal(await page.locator('#mobileSaveButton').isEnabled(), true, label + ': Save enabled');
     assert.equal(await page.locator('#mobileEditButton').isDisabled(), true, label + ': no selected item');
@@ -572,10 +647,10 @@ async function main() {
   try {
     const cases = [];
     for (const language of ['ja', 'en']) {
-      for (const [width, height] of [[1360,900], [PHONE_WIDTH + 1,568], [PHONE_WIDTH,568], [320,568], [360,640], [390,844], [412,860], [393,252]]) cases.push({file:'dist/index.html', language, width, height});
+      for (const [width, height] of [[1360,900], [PHONE_WIDTH + 1,568], [PHONE_WIDTH,568], [320,568], [320,640], [360,640], [390,844], [412,860], [393,252]]) cases.push({file:'dist/index.html', language, width, height});
     }
     // Preserve the app's separate landscape-phone width and height boundaries.
-    for (const [width,height] of [[900,500],[901,500],[900,501]]) cases.push({file:'dist/index.html',language:'en',width,height});
+    for (const [width,height] of [[820,700],[821,700],[900,500],[901,500],[900,501]]) cases.push({file:'dist/index.html',language:'en',width,height});
     // Also load the compressed and root download variants, without duplicating the full matrix.
     cases.push({file:'dist/index.self-extract.html', language:'en', width:360, height:640});
     cases.push({file:'pdf-fill-sign.html', language:'ja', width:1360, height:900});
@@ -672,8 +747,7 @@ async function main() {
         assert.equal(await badge.isVisible(), false, label + ': badge remains hidden at original viewport');
         assert.equal(await page.locator('.app-header').evaluate(el => getComputedStyle(el).position),
           isPhone(width, height) ? 'static' : 'sticky', label + ': header breakpoint restored');
-        // The existing 120 ms fit-to-page debounce can scroll the selected thumbnail.
-        // Finish that native render before testing the modal's background scroll lock.
+        // Finish the debounced fit-to-page render before checking modal scroll lock.
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         await page.waitForTimeout(150);
         await page.waitForFunction(() => !document.querySelector('#stageMessage').classList.contains('show'));
@@ -690,6 +764,10 @@ async function main() {
           await exerciseAcroFormNavigation(page, label, isPhone(width, height));
           await exerciseDialogKeyboard(page, label, isPhone(width, height));
           await exerciseSaveReview(page, label, isPhone(width, height));
+        }
+        if (file === 'dist/index.html' && language === 'en' && width === 1360) await exerciseInputMatrix(page, label);
+        if (width === 1360 || (width === 320 && height === 640) || file === 'dist/index.self-extract.html') {
+          await exercisePreviewNavigation(page, label, language);
         }
         await page.locator(HELP).press('Enter');
         const visibleHelpText = await page.locator('#helpDialog').innerText();
@@ -759,11 +837,13 @@ async function main() {
           'rgb(179, 38, 30)', label + ': Close PDF confirmation is red');
         await page.locator('#appConfirmCancel').click();
         assert.equal(await confirmation.isVisible(), false, label + ': Cancel dismisses close confirmation');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'closePdfButton', label + ': Cancel restores Close focus');
         assert.equal(await page.locator('#viewer').isVisible(), true, label + ': cancel preserves open PDF');
         await page.locator('#closePdfButton').click();
         await confirmation.waitFor({state:'visible'});
         await page.locator('#appConfirmOk').click();
         await page.locator('#emptyView').waitFor({state:'visible'});
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'selectButton', label + ': close focuses Choose PDF');
         assert.equal(await intro.isVisible(), true, label + ': intro returns when PDF is closed');
         assert.equal(await description.isVisible(), true, label + ': short description returns after PDF is closed');
         assert.equal(await badge.isVisible(), width > 820 && !isPhone(width,height), label + ': privacy badge returns on desktop');

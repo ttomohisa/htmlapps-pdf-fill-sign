@@ -8,9 +8,8 @@ This file is the product contract for PDF Fill & Sign. Implementation decisions 
 - **Japanese name:** PDF記入・署名
 - **Slug:** `pdf-fill-sign`
 - **Repository:** `ttomohisa/htmlapps-pdf-fill-sign`
-- **Target release:** v1.1.2
-- **Current milestone:** v1.1.1: Bilingual labels for PDF editing and form controls.
-- v1.1.0: Added text appearance, signature corrections and field review
+- **Target release:** v1.1.3
+- **Current milestone:** v1.1.3 — Keyboard scrolling, page navigation and file handling.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
 - **Primary color:** Browser Kitty `#16624F` for application UI accents. The supplied canonical app icon in `assets/favicon.svg` is used unchanged.
 
@@ -152,7 +151,7 @@ Show a clear message and keep the app recoverable.
 
 ### XFA
 
-XFA editing is not supported in v1.0. When possible, render the PDF and allow Browser Kitty overlays, while explaining that the embedded form type itself is unsupported.
+Keep XFA rendering disabled. Detect XFA via PDF.js document metadata and explain that XFA fields cannot be edited. When the PDF has a renderable page, allow additions on top of it. Keep supported AcroForm fields available in hybrid documents.
 
 ### PDF portfolios / embedded files
 
@@ -184,7 +183,7 @@ Help copy must state that the tool places visual content into PDFs and does not 
 
 Use the standard Browser Kitty application shell. Keep the app icon from `assets/favicon.svg`, the localized name, the language switcher and the Help button in the header. Do not repeat the app name, subtitle or version in a second heading or header badge. The desktop header stays visible while scrolling; the phone header scrolls with the page.
 
-The desktop footer shows the version from app metadata, MIT License and a link to this repository. The GitHub link opens a separate tab only when the user follows it. Neither the link nor any license text may trigger a background request. Hide the informational footer at widths up to 640 px and on landscape phones up to 900 × 500 px. Keep the phone's functional action bar and safe-area padding.
+The desktop footer shows the version from app metadata, MIT License and a link to this repository. The GitHub link opens a separate tab only when the user follows it. Neither the link nor any license text may trigger a background request. Hide the informational footer at widths up to 820 CSS pixels. The phone action bar and safe-area padding have their own breakpoints.
 
 Preserve the template design tokens, focus and reduced-motion rules, `AppToast`, `AppConfirm` and the Help dialog. Keep the editable workspace between `APP:BEGIN` and `APP:END`.
 
@@ -192,9 +191,11 @@ Preserve the template design tokens, focus and reduced-motion rules, `AppToast`,
 
 Show a single short description above the file picker. On desktop, show the **完全ローカル処理 / Fully local processing** badge and one drop area with **PDFをここにドロップ / Drop a PDF here**. On phones, omit the badge and drop instructions. Both layouts have a single **PDFを選択 / Choose PDF** button and a visible one-file, 100 MB limit (100 MiB as enforced by the input guard).
 
-The picker must be keyboard accessible without redundant focus stops. Opening a PDF hides the entire introduction and file picker. Confirming **PDFを閉じる / Close PDF** restores them. Canceling leaves the PDF and its edits in place.
+The picker must be keyboard accessible without redundant focus stops. Opening a PDF hides the entire introduction and file picker. Confirming **PDFを閉じる / Close PDF** restores them and focuses **PDFを選択 / Choose PDF**. Canceling keeps the PDF and its edits, and returns keyboard focus to Close PDF.
 
 ## 11. Viewer foundation
+
+Mark only the current thumbnail with `aria-current="page"`. Keep it visible within the thumbnail list without scrolling the surrounding page on open, page changes, zoom or resize. At 320 × 640, opening a PDF at the top of the page must leave the header and file name in view.
 
 Desktop viewer:
 
@@ -261,6 +262,7 @@ Changing zoom must never change saved PDF-space geometry.
 ### Duplicate a selected addition
 
 - The inspector offers **Duplicate selected item / 選択項目を複製** for text, dates, marks, signatures, initials, and images.
+- Group Duplicate with the two centering actions, with a visible gap between controls. Keep Delete separate.
 - Create a fresh ID on the same page, preserving content, dimensions, style, and image assets; deep-copy normalized signature strokes.
 - Offset the copy slightly in displayed page coordinates, keeping it within the page when the item fits. At the far edge, offset inward; page-sized items retain their size and may overlap.
 - Select the copy. One Undo removes it and restores the original selection; Redo restores the copy and its selection.
@@ -312,7 +314,7 @@ Supported image inputs:
 - JPEG,
 - WebP.
 
-Transparent PNG transparency must be preserved.
+Keep PNG transparency. Apply the same **100 MiB per file** limit to images, stamps, signature images and initials before creating a Blob URL or decoding. Explain the limit in the active view and allow a retry.
 
 ## 14. Existing form handling
 
@@ -353,10 +355,11 @@ Use `AppConfirm` for destructive actions such as replacing an edited document, c
 - `Ctrl/Cmd + D`: duplicate selected overlay on the same page when not typing
 - `Delete` / `Backspace`: delete selected overlay when not typing
 - `Escape`: cancel selection/dialog when appropriate
-- Arrow keys: fine move
-- `Shift + Arrow`: larger move
+- When an addition has focus, arrow keys move it. `Shift + Arrow` makes a larger move.
+- Tab to the PDF preview itself. Leave arrows and Page Up / Page Down to native scrolling, even with an item selected or at a scroll boundary. Keep the PDF page and additions unchanged.
+- Use the page buttons or thumbnails to change pages. Left / Right and Page Up / Page Down remain page shortcuts outside the preview, interactive controls and dialogs when no item is selected.
 
-v0.1.0 viewer navigation may also use PageUp/PageDown and Left/Right when focus is not in an input.
+Preserve normal form input, toolbar and focused addition keyboard behavior.
 
 ## 17. Export contract
 
@@ -528,6 +531,7 @@ No runtime CDN.
 - Current page receives full-quality rendering.
 - Thumbnails are lazy rendered.
 - Release/reuse offscreen canvas/page resources where practical.
+- Share PDF.js initialization across opens and destroy each document's loading task on close, replacement, failure or cancellation. When opening the HTML directly, start the embedded worker from its Blob and release that URL after loading. Hosted pages can reuse the URL until page exit. Keep the runtime usable after a back/forward cache restore.
 - Heavy PDFs must show visible progress/state rather than freezing without explanation.
 
 ## 29. Browser target
@@ -589,7 +593,7 @@ Screenshots must show the actual application, not generated mockups.
 
 ## 32. Test PDF matrix
 
-Maintain non-sensitive fixtures covering at least:
+Maintain non-sensitive fixtures covering at least the following cases. Run `node tests/pdf-fixtures.cjs` to materialize the set in `.cache/test-pdfs/`. The browser tests can use the same fixtures directly in memory.
 
 ```text
 01-basic.pdf
@@ -612,7 +616,7 @@ Maintain non-sensitive fixtures covering at least:
 18-corrupt.pdf
 ```
 
-Fixtures must not contain real personal or confidential information.
+Fixtures must not contain real personal or confidential information. The signature fixture exercises detection of signature metadata only. Test the 100 MiB boundary without committing a large file.
 
 ## 33. v1.1.0 acceptance checks
 

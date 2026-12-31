@@ -57,7 +57,7 @@ test('repeated copies have independent identity and a single history operation e
 test('duplicate shortcut respects editable focus, modifiers, dialogs and selection',()=>{
   class Input {} class Textarea {} class Select {}
   const {state,context,run}=setup(original('text'));
-  Object.assign(context,{HTMLInputElement:Input, HTMLTextAreaElement:Textarea, HTMLSelectElement:Select,
+  Object.assign(context,{HTMLInputElement:Input, HTMLTextAreaElement:Textarea, HTMLSelectElement:Select, stage:{},
     helpDialog:{open:false},signatureDialog:{open:false},exportDialog:{open:false}, window:{addEventListener:(type,fn)=>context.keydown=fn}});
   const start=source.indexOf("      window.addEventListener('keydown', event => {",source.indexOf('function duplicateSelected'));
   const end=source.indexOf("      window.addEventListener('beforeunload'",start);

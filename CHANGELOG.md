@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.3
+
+- Scroll the focused PDF preview with the arrow keys and Page Up / Page Down. Mark the current thumbnail for assistive technology and return focus to **Choose PDF** after closing.
+- Keep the header and file name in view when opening a PDF on a narrow screen. Separate **Duplicate selected item** from the centering buttons.
+- Warn about XFA fields while keeping standard fields usable in hybrid forms. Apply the PDF's 100 MiB limit to each image and show errors inside the signature dialog.
+- Start the embedded PDF.js worker directly for local files to prevent loading stalls in WebKit. Release document resources when switching or closing PDFs.
+- Add 18 synthetic PDF cases and browser checks for keyboard navigation, focus, small screens and file handling.
+
 ## 1.1.2 - 2026-12-27
 
 - The page list and selection settings now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation. Press Tab to focus the PDF preview and scroll with the keyboard.
@@ -7,9 +15,6 @@
 ## 1.1.1 - 2026-12-26
 
 - Localize the accessible names of the PDF editing layer and form fields.
-
-## Unreleased
-
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
 - Add a version-only copy action with a manual fallback when clipboard access is denied.
 

@@ -37,7 +37,8 @@ PDFs, images and edits stay in the browser. A file name and export choices held 
 
 Treat local files, including PDF field names and labels, as untrusted input:
 
-- Validate type, size, and structure before expensive processing.
+- Reject individual PDFs and images over 100 MiB before reading PDF bytes or decoding images. This file size limit cannot bound the memory needed for decoded pixels or complex pages.
+- Validate type and structure before expensive processing.
 - Render field labels as text, not HTML. Do not include entered values in the save review list.
 - Avoid unbounded allocation or recursion.
 - Handle malformed data without exposing stack traces to users.

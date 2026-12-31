@@ -566,7 +566,7 @@
       cursor: pointer;
     }
     .pdf-thumb:hover { border-color: var(--line); background: var(--surface-hover); }
-    .pdf-thumb.active { border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); background: var(--surface); box-shadow: var(--shadow-sm); }
+    .pdf-thumb[aria-current="page"] { border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); background: var(--surface); box-shadow: var(--shadow-sm); }
     .pdf-thumb canvas { display: block; width: 100%; height: auto; background: white; box-shadow: 0 1px 5px rgba(25,28,24,.12); }
     .pdf-thumb-label { margin-top: 5px; color: var(--muted); text-align: center; font-size: 10px; font-variant-numeric: tabular-nums; }
     .pdf-stage-shell { min-width: 0; height: var(--pdf-desktop-pane-height); overflow: hidden; background: #e6e8e4; }
@@ -788,6 +788,8 @@
     .pdf-inspector-field textarea { min-height: 78px; padding: 8px 9px; resize: vertical; }
     .pdf-inspector-field input, .pdf-inspector-field select { min-height: 38px; padding: 7px 9px; }
     .pdf-inspector-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .pdf-inspector .button-row { margin-top: 12px; }
+    .pdf-inspector .button-row .button { flex: 1 1 auto; }
     .pdf-delete-button { width: 100%; margin-top: 16px; color: var(--danger); }
     .pdf-delete-button:hover { border-color: color-mix(in srgb, var(--danger) 42%, var(--line)); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
 
@@ -936,7 +938,6 @@
       .pdf-viewer-controls { width: 100%; justify-content: space-between; gap: 6px; }
     }
     @media (max-width: 640px) {
-      footer { display: none; }
       body.pdf-has-mobile-actions { padding-bottom: calc(var(--pdf-mobile-action-height) + env(safe-area-inset-bottom)); }
       body.pdf-has-mobile-actions .app-toast { bottom: calc(var(--pdf-mobile-action-height) + 12px + env(safe-area-inset-bottom)); }
       .pdf-mobile-action-bar:not([hidden]) {
@@ -1017,7 +1018,6 @@
       .signature-dialog-actions { margin-top: 10px; }
     }
     @media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
-      footer { display: none; }
       :root { --pdf-mobile-action-height: 60px; }
       body.pdf-has-mobile-actions { padding-bottom: calc(var(--pdf-mobile-action-height) + env(safe-area-inset-bottom)); }
       body.pdf-has-mobile-actions .app-toast { bottom: calc(var(--pdf-mobile-action-height) + 8px + env(safe-area-inset-bottom)); }
@@ -1348,8 +1348,8 @@
               <div class="button-row">
                 <button class="button" id="centerHorizontalButton" type="button" data-i18n="centerHorizontal" disabled>左右中央に配置</button>
                 <button class="button" id="centerVerticalButton" type="button" data-i18n="centerVertical" disabled>上下中央に配置</button>
+                <button class="button" id="duplicateOverlayButton" type="button" data-i18n="duplicateItem">選択項目を複製</button>
               </div>
-              <button class="button" id="duplicateOverlayButton" type="button" data-i18n="duplicateItem">選択項目を複製</button>
               <button class="button pdf-delete-button" id="deleteOverlayButton" type="button" data-i18n="deleteItem">選択項目を削除</button>
             </div>
           </div>
@@ -1427,7 +1427,7 @@
         <div class="signature-pad-shell"><canvas class="signature-pad" id="signatureCanvas" aria-label="署名入力エリア" data-i18n-aria-label="signaturePadLabel"></canvas><div class="signature-pad-hint"><span data-i18n="signaturePadHint">マウス・指・ペンで書けます</span><span data-i18n="signatureTransparent">背景は透明です</span></div></div>
       </div>
       <div class="signature-panel" id="signatureImagePanel" hidden>
-        <div class="signature-image-drop"><img class="signature-image-preview" id="signatureImagePreview" alt="" hidden><span id="signatureImagePlaceholder" data-i18n="signatureImagePrompt">PNG / JPEG / WebP の画像を選択</span><button class="button" id="signatureImageChooseButton" type="button" data-i18n="chooseImage">画像を選択</button><button class="file-fallback-button" id="signatureFileFallbackButton" type="button" data-i18n="fileFallback">ファイルから選択</button></div>
+        <div class="signature-image-drop"><img class="signature-image-preview" id="signatureImagePreview" alt="" hidden><span id="signatureImagePlaceholder" role="status" data-i18n="signatureImagePrompt">PNG / JPEG / WebP の画像を選択</span><button class="button" id="signatureImageChooseButton" type="button" data-i18n="chooseImage">画像を選択</button><button class="file-fallback-button" id="signatureFileFallbackButton" type="button" data-i18n="fileFallback">ファイルから選択</button></div>
         <input hidden id="signatureImageInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
         <input id="signatureFileFallbackInput" type="file" hidden>
       </div>
@@ -1502,6 +1502,7 @@
       </ol>
       <p data-i18n="helpReview">保存画面で「必須・未入力」や「枠外」の項目を選ぶと、その欄に移動します。修正して保存画面に戻っても、ファイル名と設定は変わりません。</p>
       <p data-i18n="helpCentering">項目はドラッグで移動し、右下のつまみで大きさを変えられます。「選択項目を複製」で同じページにコピーできます。「左右中央に配置」「上下中央に配置」は、項目がページに収まる方向で使えます。</p>
+      <p data-i18n="helpPreview">TabキーでPDFのプレビューに移動すると、矢印キーやPage Up／Page Downでスクロールできます。ページを切り替えるには、前後のページボタンかサムネイルを使います。</p>
       <p class="desktop-only" data-i18n="helpShortcut">文字を入力していないときは、Ctrl/Cmd+Dでも複製できます。</p>
       <p class="phone-only" data-i18n="helpNoteMobile">ツールバーは横にスワイプできます。PDFは1本指で移動し、2本指で拡大・縮小できます。</p>
       <h3 data-i18n="helpPrivacyTitle">プライバシー</h3>
@@ -1509,7 +1510,7 @@
       <p data-i18n="helpSaved">「この端末に保存する」を選んだ署名やイニシャルは、このブラウザーに残ります。不要になったら「保存済みを削除」で消せます。</p>
       <h3 data-i18n="helpNotesTitle">注意事項</h3>
       <ul>
-        <li data-i18n="helpNoteSize">PDFは1ファイル100 MBまでです。ページ数や端末の空きメモリによっては、表示に時間がかかったり、開けなかったりします。</li>
+        <li data-i18n="helpNoteSize">PDFと画像はそれぞれ1ファイル100 MBまでです。ページ数や端末の空きメモリによっては、表示に時間がかかったり、開けなかったりします。</li>
         <li data-i18n="helpNotePassword">パスワード付きPDFは開けません。XFAフォームの入力欄は編集できません。</li>
         <li data-i18n="helpNoteSignature">署名は手書きの線や画像としてPDFに残ります。本人確認、署名依頼、監査証跡の記録、証明書を使う電子署名には対応していません。</li>
         <li data-i18n="helpNoteJapanese">日本語などを含む項目は、標準で画像として保存します。文字の検索・編集はできません。端末にない文字は正しく表示されません。「追加した文字の見た目を保つ」をオフにすると、閲覧ソフトによっては文字が表示・印刷されないことがあります。</li>
@@ -1880,9 +1881,16 @@ SOFTWARE.</pre>
         }
       });
 
-      window.addEventListener('pagehide', () => {
+      window.addEventListener('pagehide', event => {
+        // A page restored from the back/forward cache still needs its PDF resources.
+        if (event.persisted) return;
         blobUrls.forEach(url => URL.revokeObjectURL(url));
         blobUrls.clear();
+        if (state.fileWorker) {
+          const port = state.fileWorker.port;
+          state.fileWorker.destroy();
+          port.terminate();
+        }
       });
 
       const translations = {
@@ -1897,13 +1905,14 @@ SOFTWARE.</pre>
           helpStep3Phone: '画面下の「保存」でファイル名を確認し、「PDFを作成」→「PDFを保存」の順にタップします。',
           helpReview: '保存画面で「必須・未入力」や「枠外」の項目を選ぶと、その欄に移動します。修正して保存画面に戻っても、ファイル名と設定は変わりません。',
           helpCentering: '項目はドラッグで移動し、右下のつまみで大きさを変えられます。「選択項目を複製」で同じページにコピーできます。「左右中央に配置」「上下中央に配置」は、項目がページに収まる方向で使えます。',
+          helpPreview: 'TabキーでPDFのプレビューに移動すると、矢印キーやPage Up／Page Downでスクロールできます。ページを切り替えるには、前後のページボタンかサムネイルを使います。',
           helpShortcut: '文字を入力していないときは、Ctrl/Cmd+Dでも複製できます。',
           helpNoteMobile: 'ツールバーは横にスワイプできます。PDFは1本指で移動し、2本指で拡大・縮小できます。',
           helpPrivacyTitle: 'プライバシー',
           helpPrivacyBody: 'PDF、入力内容、署名、画像はブラウザー内で処理し、外部に送信しません。保存したHTMLはオフラインでも使えます。',
           helpSaved: '「この端末に保存する」を選んだ署名やイニシャルは、このブラウザーに残ります。不要になったら「保存済みを削除」で消せます。',
           helpNotesTitle: '注意事項',
-          helpNoteSize: 'PDFは1ファイル100 MBまでです。ページ数や端末の空きメモリによっては、表示に時間がかかったり、開けなかったりします。',
+          helpNoteSize: 'PDFと画像はそれぞれ1ファイル100 MBまでです。ページ数や端末の空きメモリによっては、表示に時間がかかったり、開けなかったりします。',
           helpNotePassword: 'パスワード付きPDFは開けません。XFAフォームの入力欄は編集できません。',
           helpNoteSignature: '署名は手書きの線や画像としてPDFに残ります。本人確認、署名依頼、監査証跡の記録、証明書を使う電子署名には対応していません。',
           preserveText: '追加した文字の見た目を保つ',
@@ -1922,6 +1931,7 @@ SOFTWARE.</pre>
           previousPage: '前のページ', nextPage: '次のページ', zoomOut: '縮小', zoomIn: '拡大', zoomReset: '100%に戻す', fitWidth: '幅に合わせる', savePdf: 'PDFを保存', closePdf: 'PDFを閉じる', pageList: 'ページ一覧', pdfPagePreview: 'PDFのプレビュー', pdfEditingLayer: 'PDF編集レイヤー', pdfFormFields: 'PDFフォーム入力欄', unsavedChanges: '未保存の変更', savedState: '保存済み', saveStarted: 'PDFの保存を開始しました',
           opening: 'PDFを開いています…', rendering: 'ページを表示しています…',
           tooLarge: 'このPDFは100 MBを超えているため読み込めません。',
+          imageTooLarge: '画像が100 MBを超えています。100 MB以下の画像を選んでください。',
           invalid: 'PDFを読み込めませんでした。ファイルが破損しているか、対応していない形式の可能性があります。',
           password: 'このPDFはパスワードで保護されています。パスワード付きPDFは現在開けません。',
           memoryError: 'このPDFを表示するためのメモリが不足しました。ほかのタブを閉じるか、より小さいPDFで試してください。',
@@ -1929,7 +1939,7 @@ SOFTWARE.</pre>
           formDetected: 'このPDFには入力できる欄があります。', formFieldsCount: '{count}個の入力欄', previousField: '前の入力欄', nextField: '次の入力欄', formField: '入力欄', formText: 'テキスト欄', formCheckbox: 'チェック欄', formRadio: '選択欄', formChoice: '選択リスト', formSignature: '署名欄', signatureFieldHint: '署名を追加', requiredField: '必須', requiredWarning: '必須項目が{count}件未入力です。空欄でも保存できます。',
           overflowWarning: '{count}件の入力内容が欄に収まりません。内容を短くするか、「入力内容を固定する」をオフにしてください。',
           reviewPage: '{page}ページ', reviewMissing: '必須・未入力', reviewOverflow: '枠外', reviewLocked: '読み取り専用', reviewPrevious: '前へ', reviewNext: '次へ',
-          xfaUnsupported: 'このPDFはXFAフォームを使用しています。既存欄の編集には対応していませんが、文字や署名を上から追加できます。',
+          xfaUnsupported: 'このPDFのXFAフォームの入力欄は編集できません。表示できるページには文字や署名を追加できます。',
           editTools: '編集ツール', mobileActions: 'モバイル操作', mobileTools: 'ツール', mobilePages: 'ページ', mobileEdit: '選択項目', mobileSave: '保存', toolSelect: '選択', toolText: '文字', toolDate: '日付', toolCheck: 'チェック', toolCross: '×印', toolCircle: '○印', toolSignature: '署名', toolInitials: 'イニシャル', toolImage: '画像・印影',
           undo: '元に戻す', redo: 'やり直す', inspectorTitle: '選択項目', inspectorEmpty: 'PDF上の文字・マーク・署名・画像を選択すると、ここで内容やサイズを変更できます。',
           contentLabel: '内容', fontSizeLabel: '文字サイズ', colorLabel: '色', colorBlack: '黒', colorBlue: '青', colorRed: '赤', duplicateItem: '選択項目を複製', deleteItem: '選択項目を削除',
@@ -1953,13 +1963,14 @@ SOFTWARE.</pre>
           helpStep3Phone: 'Tap Save at the bottom, check the file name, then tap Create PDF followed by Save PDF.',
           helpReview: 'In the save dialog, select a field marked Required or Doesn’t fit to go to it. Reopen the dialog after editing to keep your file name and settings.',
           helpCentering: 'Drag an item to move it or drag its lower-right handle to resize it. Duplicate selected item copies it on the same page. Center horizontally and Center vertically are available when the item fits in that direction.',
+          helpPreview: 'Tab to the PDF preview and scroll with the arrow keys or Page Up and Page Down. To change pages, use the page buttons or choose a thumbnail.',
           helpShortcut: 'You can also press Ctrl/Cmd+D to duplicate an item when not typing.',
           helpNoteMobile: 'Swipe the toolbar sideways for more tools. Pan the PDF with one finger and pinch with two fingers to zoom.',
           helpPrivacyTitle: 'Privacy',
           helpPrivacyBody: 'Your PDF, entries, signatures, and images stay in your browser. Nothing is uploaded. A downloaded copy of the HTML also works offline.',
           helpSaved: 'If you choose Save on this device, the signature or initials stay in this browser. Choose Delete saved to remove them.',
           helpNotesTitle: 'Notes',
-          helpNoteSize: 'The limit is 100 MB per PDF. Large files may take longer to open or fail to load if your device runs low on memory.',
+          helpNoteSize: 'The limit is 100 MB per PDF or image. Large files may take longer to open or fail to load if your device runs low on memory.',
           helpNotePassword: 'Password-protected PDFs cannot be opened. XFA form fields cannot be edited.',
           helpNoteSignature: 'Signatures are visual marks only. This app does not verify identity, send signature requests, keep audit trails, or create certificate-based digital signatures.',
           preserveText: 'Keep added text visible',
@@ -1978,6 +1989,7 @@ SOFTWARE.</pre>
           previousPage: 'Previous page', nextPage: 'Next page', zoomOut: 'Zoom out', zoomIn: 'Zoom in', zoomReset: 'Reset zoom to 100%', fitWidth: 'Fit width', savePdf: 'Save PDF', closePdf: 'Close PDF', pageList: 'Page list', pdfPagePreview: 'PDF preview', pdfEditingLayer: 'PDF editing layer', pdfFormFields: 'PDF form fields', unsavedChanges: 'Unsaved changes', savedState: 'Saved', saveStarted: 'PDF download started',
           opening: 'Opening PDF…', rendering: 'Rendering page…',
           tooLarge: 'This PDF is larger than 100 MB and cannot be opened.',
+          imageTooLarge: 'Choose an image of 100 MB or less.',
           invalid: 'The PDF could not be opened. It may be damaged or use an unsupported format.',
           password: 'This PDF is password-protected. Password-protected PDFs are not currently supported.',
           memoryError: 'There is not enough memory to display this PDF. Close other tabs or try a smaller PDF.',
@@ -1985,7 +1997,7 @@ SOFTWARE.</pre>
           formDetected: 'This PDF has fillable fields.', formFieldsCount: '{count} fillable fields', previousField: 'Previous field', nextField: 'Next field', formField: 'Form field', formText: 'Text field', formCheckbox: 'Checkbox', formRadio: 'Radio option', formChoice: 'Choice field', formSignature: 'Signature field', signatureFieldHint: 'Add signature', requiredField: 'Required', requiredWarning: 'Empty required fields: {count}. You can leave them blank.',
           overflowWarning: 'Fields where text doesn’t fit: {count}. Shorten the text or turn off “Fix entered form content”.',
           reviewPage: 'Page {page}', reviewMissing: 'Required', reviewOverflow: 'Doesn’t fit', reviewLocked: 'Read-only', reviewPrevious: 'Previous', reviewNext: 'Next',
-          xfaUnsupported: 'This PDF uses an XFA form. Existing fields cannot be edited here, but you can still add text or a signature on top.',
+          xfaUnsupported: 'You cannot edit XFA fields in this PDF. You can add text or a signature to pages that display here.',
           editTools: 'Editing tools', mobileActions: 'Mobile actions', mobileTools: 'Tools', mobilePages: 'Pages', mobileEdit: 'Selected', mobileSave: 'Save', toolSelect: 'Select', toolText: 'Text', toolDate: 'Date', toolCheck: 'Check', toolCross: 'Cross', toolCircle: 'Circle', toolSignature: 'Signature', toolInitials: 'Initials', toolImage: 'Image / stamp',
           undo: 'Undo', redo: 'Redo', inspectorTitle: 'Selected item', inspectorEmpty: 'Select text, a mark, a signature, or an image on the PDF to adjust it here.',
           contentLabel: 'Content', fontSizeLabel: 'Font size', colorLabel: 'Color', colorBlack: 'Black', colorBlue: 'Blue', colorRed: 'Red', duplicateItem: 'Duplicate selected item', deleteItem: 'Delete selected item',
@@ -2138,7 +2150,8 @@ SOFTWARE.</pre>
         pageBusy: false,
         opening: false,
         pdfjs: null,
-        workerUrl: null,
+        pdfjsReady: null,
+        fileWorker: null,
         thumbObserver: null,
         viewport: null,
         overlays: [],
@@ -2255,8 +2268,39 @@ SOFTWARE.</pre>
       function installPreciseSumFallback() {
         if (typeof Math.sumPrecise !== 'function') Math.sumPrecise = fallbackPreciseSum;
       }
-      async function ensurePdfJs() {
-        if (state.pdfjs) return state.pdfjs;
+      function ensurePdfJs() {
+        // Overlapping opens must share the module import and the worker URL.
+        if (!state.pdfjsReady) {
+          state.pdfjsReady = loadPdfJs().catch(error => {
+            state.pdfjsReady = null;
+            throw error;
+          });
+        }
+        return state.pdfjsReady;
+      }
+      async function startFileWorker(pdfjs, url) {
+        // PDF.js wraps opaque file origins in another module that imports the Blob.
+        // WebKit blocks that nested import. Start the embedded module directly.
+        let port;
+        try {
+          port = new Worker(url, { type: 'module' });
+          await new Promise((resolve, reject) => {
+            port.onmessage = resolve; // PDF.js sends a ready message at startup.
+            port.onerror = reject;
+          });
+          port.onmessage = port.onerror = null;
+          return pdfjs.PDFWorker.create({ port });
+        } catch {
+          port?.terminate();
+          // Some local-file contexts disallow module workers. Loading the bundled
+          // handler in the page enables PDF.js's normal main-thread fallback.
+          await import(url);
+          return null;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      async function loadPdfJs() {
         installPreciseSumFallback();
         const module = await StandaloneAssets.importModule('pdfjs-dist', 'pdf');
         // A PDF.js Worker has a separate Math global; preload the same fallback
@@ -2264,8 +2308,13 @@ SOFTWARE.</pre>
         const workerBytes = await StandaloneAssets.bytesAsync('pdfjs-dist', 'worker');
         const prelude = 'if (typeof Math.sumPrecise !== "function") Math.sumPrecise = ' +
           fallbackPreciseSum.toString() + ';\n';
-        state.workerUrl = URL.createObjectURL(new Blob([prelude, workerBytes], {type:'text/javascript'}));
-        module.GlobalWorkerOptions.workerSrc = state.workerUrl;
+        const workerUrl = URL.createObjectURL(new Blob([prelude, workerBytes], {type:'text/javascript'}));
+        if (location.protocol === 'file:') {
+          state.fileWorker = await startFileWorker(module, workerUrl);
+        } else {
+          blobUrls.add(workerUrl);
+          module.GlobalWorkerOptions.workerSrc = workerUrl;
+        }
         state.pdfjs = module;
         return module;
       }
@@ -2276,7 +2325,12 @@ SOFTWARE.</pre>
         if (name === 'RangeError' || /memory|allocation|array buffer/i.test(message)) return 'memoryError';
         return 'invalid';
       }
+      async function destroyPdfTask(task) {
+        // PDF.js 6 releases the worker transport via the loading task, even after a successful open.
+        try { await task.destroy(); } catch (error) { console.warn('PDF cleanup failed.', error); }
+      }
       async function releaseDocument() {
+        AppToast.dismiss();
         if (signatureDialog.open) closeSignatureDialog();
         state.generation += 1;
         state.renderTask?.cancel?.();
@@ -2288,7 +2342,6 @@ SOFTWARE.</pre>
         state.file = null;
         state.hasExistingSignatures = false;
         state.viewport = null;
-        state.opening = false;
         state.overlays = [];
         state.formFieldsByPage = new Map();
         state.formFieldsById = new Map();
@@ -2318,7 +2371,17 @@ SOFTWARE.</pre>
         renderFormLayer();
         updateFormNotice();
         updateMobileUi();
-        if (previous) { try { await previous.destroy(); } catch { /* Best-effort cleanup. */ } }
+        if (previous) await destroyPdfTask(previous.loadingTask);
+      }
+      function showPdfPicker() {
+        state.opening = false;
+        $('#viewer').hidden = true;
+        $('#emptyView').hidden = false;
+        $('#sidebar').textContent = '';
+        $('#pdfCanvas').width = 1;
+        $('#pdfCanvas').height = 1;
+        hideStage();
+        $('#selectButton').focus();
       }
       async function openFile(file) {
         if (!file || state.exporting) return;
@@ -2344,14 +2407,15 @@ SOFTWARE.</pre>
           $('#sidebar').textContent = '';
         }
         showStage(translate('opening'));
+        let pendingTask = null;
         try {
           const pdfjs = await ensurePdfJs();
           if (requestId !== state.openRequestId) return;
           const bytes = new Uint8Array(await file.arrayBuffer());
           if (requestId !== state.openRequestId) return;
-          const task = pdfjs.getDocument({ data: bytes, disableAutoFetch: true, disableStream: true, isEvalSupported: false, enableXfa: false, useWasm: false });
-          const pdf = await task.promise;
-          if (requestId !== state.openRequestId) { try { await pdf.destroy(); } catch {} return; }
+          pendingTask = pdfjs.getDocument({ data: bytes, worker: state.fileWorker, disableAutoFetch: true, disableStream: true, isEvalSupported: false, enableXfa: false, useWasm: false });
+          const pdf = await pendingTask.promise;
+          if (requestId !== state.openRequestId) return;
 
           // If the current document changed while the replacement was loading, ask again before discarding it.
           if (previousPdf && state.pdf === previousPdf && hasUnsavedChanges() && editStateSignature() !== confirmedSignature) {
@@ -2359,14 +2423,16 @@ SOFTWARE.</pre>
               title: translate('discardTitle'), message: translate('discardMessage'),
               confirmLabel: translate('discardReplaceAction'), cancelLabel: translate('cancel'), tone: 'danger'
             });
-            if (!confirmedAgain || requestId !== state.openRequestId) { try { await pdf.destroy(); } catch {} hideStage(); return; }
+            if (requestId !== state.openRequestId) return;
+            if (!confirmedAgain) { hideStage(); return; }
           }
-          if (previousPdf && state.pdf !== previousPdf) { try { await pdf.destroy(); } catch {} return; }
+          if (previousPdf && state.pdf !== previousPdf) return;
 
           await releaseDocument();
-          if (requestId !== state.openRequestId) { try { await pdf.destroy(); } catch {} return; }
+          if (requestId !== state.openRequestId) return;
           const generation = state.generation;
           state.pdf = pdf;
+          pendingTask = null; // releaseDocument now owns pdf.loadingTask.
           state.file = file;
           state.page = 1;
           state.fit = true;
@@ -2390,33 +2456,36 @@ SOFTWARE.</pre>
           renderInspector();
           updateMeta();
           buildThumbnails(generation);
+          // With XFA rendering disabled, isPureXfa is false even for an XFA-only PDF.
+          // Inspect metadata independently so a failed check cannot hide the other warning.
+          const checks = Promise.allSettled([pdf.getMetadata(), pdf.getSignatures()]);
           await renderCurrentPage(generation);
-          // PDF.js 6.3 exposes actual signed metadata separately from unsigned Sig widgets.
-          try {
-            const signatures = typeof pdf.getSignatures === 'function' ? await pdf.getSignatures() : null;
-            if (generation === state.generation && state.pdf === pdf && Array.isArray(signatures) && signatures.length > 0) {
-              state.hasExistingSignatures = true;
-              AppToast.show({ message: translate('existingSignatureWarning'), duration: 9000, tone: 'warning' });
-            }
-          } catch (error) { console.warn('Digital signature metadata could not be checked.', error); }
-          if (pdf.isPureXfa) AppToast.show({ message: translate('xfaUnsupported'), duration: 7000, tone: 'warning' });
-          else void startFormScan(generation);
-          if (pdf.numPages > 200) AppToast.show({ message: translate('manyPages'), duration: 5000 });
+          const [metadata, signatures] = await checks;
+          if (generation !== state.generation) return;
+          if (metadata.status === 'rejected') console.warn('PDF metadata could not be checked.', metadata.reason);
+          if (signatures.status === 'rejected') console.warn('Digital signature metadata could not be checked.', signatures.reason);
+          const info = metadata.value?.info;
+          state.hasExistingSignatures = Array.isArray(signatures.value) && signatures.value.length > 0;
+          const notices = [];
+          if (state.hasExistingSignatures) notices.push(translate('existingSignatureWarning'));
+          if (info?.IsXFAPresent) notices.push(translate('xfaUnsupported'));
+          if (!info?.IsXFAPresent || info.IsAcroFormPresent) void startFormScan(generation);
+          if (pdf.numPages > 200) notices.push(translate('manyPages'));
+          if (notices.length) AppToast.show({ message: notices.join(' '), duration: 9000, tone: 'warning' });
         } catch (error) {
-          console.error(error);
           if (requestId !== state.openRequestId) return;
+          if (!['InvalidPDFException', 'PasswordException'].includes(error?.name)) console.error(error);
           if (previousPdf && state.pdf === previousPdf) {
             hideStage();
             AppToast.show({ message: translate(classifyOpenError(error)), duration: 6000, tone: 'warning' });
             return;
           }
           await releaseDocument();
-          $('#viewer').hidden = true;
-          $('#emptyView').hidden = false;
-          $('#sidebar').textContent = '';
-          hideStage();
+          if (requestId !== state.openRequestId) return;
+          showPdfPicker();
           AppToast.show({ message: translate(classifyOpenError(error)), duration: 6000, tone: 'warning' });
         } finally {
+          if (pendingTask) await destroyPdfTask(pendingTask);
           if (requestId === state.openRequestId) {
             state.opening = false;
             updatePositionButtons();
@@ -2582,11 +2651,15 @@ SOFTWARE.</pre>
         if (state.formScanPromise && state.formScanGeneration === generation) return state.formScanPromise;
         state.formScanGeneration = generation;
         state.formScanPromise = (async () => {
-          for (let pageIndex = 0; pageIndex < state.pdf.numPages; pageIndex += 1) {
+          const pageCount = state.pdf.numPages;
+          for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
             if (generation !== state.generation || !state.pdf) return;
-            try { await ensurePageFormFields(pageIndex, generation); } catch (error) { console.warn('Form scan skipped a page.', error); }
+            try { await ensurePageFormFields(pageIndex, generation); } catch (error) {
+              if (generation !== state.generation) return;
+              console.warn('Form scan skipped a page.', error);
+            }
           }
-          updateFormNotice();
+          if (generation === state.generation) updateFormNotice();
         })().finally(() => {
           if (state.formScanGeneration === generation) state.formScanPromise = null;
         });
@@ -2942,8 +3015,23 @@ SOFTWARE.</pre>
         }
       }
       function updateThumbnailSelection() {
-        document.querySelectorAll('.pdf-thumb').forEach(element => element.classList.toggle('active', Number(element.dataset.page) === state.page));
-        document.querySelector(`.pdf-thumb[data-page="${state.page}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const sidebar = $('#sidebar');
+        const current = sidebar.querySelector(`.pdf-thumb[data-page="${state.page}"]`);
+        if (!current) return;
+        const previous = sidebar.querySelector('[aria-current="page"]');
+        if (previous !== current) {
+          previous?.removeAttribute('aria-current');
+          current.setAttribute('aria-current', 'page');
+        }
+        // scrollIntoView also scrolls the document to the rail below the PDF on phones.
+        const rail = sidebar.getBoundingClientRect();
+        const thumb = current.getBoundingClientRect();
+        const left = thumb.left - rail.left - sidebar.clientLeft;
+        const top = thumb.top - rail.top - sidebar.clientTop;
+        sidebar.scrollBy({
+          left: left < 0 ? left : Math.max(0, left + thumb.width - sidebar.clientWidth),
+          top: top < 0 ? top : Math.max(0, top + thumb.height - sidebar.clientHeight)
+        });
       }
       async function computeFitScale(page) {
         const base = page.getViewport({ scale: 1 });
@@ -3706,14 +3794,10 @@ SOFTWARE.</pre>
             });
             if (!confirmed || state.pdf !== currentPdf || state.exporting) return;
           }
-          state.openRequestId += 1;
+          const requestId = ++state.openRequestId;
           await releaseDocument();
-          $('#viewer').hidden = true;
-          $('#emptyView').hidden = false;
-          $('#sidebar').textContent = '';
-          $('#pdfCanvas').width = 1;
-          $('#pdfCanvas').height = 1;
-          hideStage();
+          if (requestId !== state.openRequestId) return;
+          showPdfPicker();
         } finally {
           closePdfPending = false;
         }
@@ -4290,7 +4374,40 @@ SOFTWARE.</pre>
           vectorThicknessRatio: Math.max(.004, Math.min(.12, 2.7 / Math.min(width, height))) };
       }
       function loadImageElement(src) { return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=src;}); }
-      async function normalizeImageFile(file) { const allowed=['image/png','image/jpeg','image/webp']; if(!file||!allowed.includes(file.type))throw new Error('unsupported image'); const url=URL.createObjectURL(file); try{const image=await loadImageElement(url); const scale=Math.min(1,IMAGE_MAX_DIMENSION/Math.max(image.naturalWidth,image.naturalHeight)); const width=Math.max(1,Math.round(image.naturalWidth*scale)),height=Math.max(1,Math.round(image.naturalHeight*scale)); const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.getContext('2d').drawImage(image,0,0,width,height); return {imageData:canvas.toDataURL('image/png'),width,height};}finally{URL.revokeObjectURL(url);} }
+      async function normalizeImageFile(file) {
+        if (!file || file.size > MAX_BYTES || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+          throw new Error('Unsupported image');
+        }
+        const url = URL.createObjectURL(file);
+        try {
+          const image = await loadImageElement(url);
+          const scale = Math.min(1, IMAGE_MAX_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+          return { imageData: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height };
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      function imageErrorMessage(file) {
+        return translate(file.size > MAX_BYTES ? 'imageTooLarge' : 'invalidImage');
+      }
+      async function addImageFromInput(event) {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        const generation = state.generation;
+        try {
+          const data = await normalizeImageFile(file);
+          if (generation !== state.generation) return;
+          if (!placeImageOverlay(data, 'image', .30)) AppToast.show({ message: translate('pageNotReady'), tone: 'warning' });
+        } catch {
+          if (generation !== state.generation) return;
+          AppToast.show({ message: imageErrorMessage(file), tone: 'warning', duration: 5000 });
+        }
+      }
       function resetSignatureImage() {
         // An older decode must not undo Clear, replace a newer choice or leak into
         // the next signature/initials dialog, even if it rejects after closing.
@@ -4298,6 +4415,7 @@ SOFTWARE.</pre>
         signatureUi.image = null;
         $('#signatureImagePreview').hidden = true;
         $('#signatureImagePreview').removeAttribute('src');
+        $('#signatureImagePlaceholder').textContent = translate('signatureImagePrompt');
         $('#signatureImagePlaceholder').hidden = false;
         $('#signatureImageInput').value = '';
         $('#signatureFileFallbackInput').value = '';
@@ -4316,7 +4434,7 @@ SOFTWARE.</pre>
           updateSignatureUseButton();
         } catch {
           if (request !== signatureUi.imageRequest) return;
-          AppToast.show({ message: translate('invalidImage'), tone: 'warning', duration: 5000 });
+          $('#signatureImagePlaceholder').textContent = imageErrorMessage(file);
         }
       }
       function setSignatureMode(mode) {
@@ -4441,9 +4559,9 @@ SOFTWARE.</pre>
         if (!event.repeat) undoSignatureStroke();
       });
       $('#signatureButton').addEventListener('click',()=>openSignatureDialog('signature'));$('#initialsButton').addEventListener('click',()=>openSignatureDialog('initials'));$('#imageButton').addEventListener('click',()=>$('#imageInput').click());
-      $('#imageInput').addEventListener('change',async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;try{const data=await normalizeImageFile(file);if(!placeImageOverlay(data,'image',.30))AppToast.show({message:translate('pageNotReady'),tone:'warning'});}catch{AppToast.show({message:translate('invalidImage'),tone:'warning',duration:5000});}});
+      $('#imageInput').addEventListener('change', addImageFromInput);
       $('#imageFileFallbackButton').addEventListener('click',()=>$('#imageFileFallbackInput').click());
-      $('#imageFileFallbackInput').addEventListener('change',async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;try{const data=await normalizeImageFile(file);if(!placeImageOverlay(data,'image',.30))AppToast.show({message:translate('pageNotReady'),tone:'warning'});}catch{AppToast.show({message:translate('invalidImage'),tone:'warning',duration:5000});}});
+      $('#imageFileFallbackInput').addEventListener('change', addImageFromInput);
       $('#signatureDrawTab').addEventListener('click',()=>setSignatureMode('draw'));$('#signatureImageTab').addEventListener('click',()=>setSignatureMode('image'));$('#signatureImageChooseButton').addEventListener('click',()=>$('#signatureImageInput').click());$('#signatureImageInput').addEventListener('change',event=>{const file=event.target.files?.[0];if(file)loadSignatureImage(file);});
       $('#signatureFileFallbackButton').addEventListener('click',()=>$('#signatureFileFallbackInput').click());$('#signatureFileFallbackInput').addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(file)loadSignatureImage(file);});
       $('#signatureCloseButton').addEventListener('click',closeSignatureDialog);$('#signatureCancelButton').addEventListener('click',closeSignatureDialog);$('#signatureClearButton').addEventListener('click',clearSignatureCanvas);
@@ -4675,6 +4793,8 @@ SOFTWARE.</pre>
         if (editingField || event.target.closest?.('button, a, summary, [role="button"], [role="link"], [role="tab"]')) return;
         if (event.key === 'Escape') { event.preventDefault(); state.selectedId = null; setTool('select'); renderOverlays(); renderInspector(); return; }
         if ((event.key === 'Delete' || event.key === 'Backspace') && state.selectedId) { event.preventDefault(); deleteSelected(); return; }
+        // The preview itself is a scroll region. Focused additions handle their own arrows.
+        if (event.target === stage) return;
         if (state.selectedId && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
           event.preventDefault();
           const amount = event.shiftKey ? 10 : 1;
@@ -4698,9 +4818,12 @@ SOFTWARE.</pre>
         resetPinchPreview();
         state.pinchPointers.clear();
         state.pinchGesture = null;
-        if (!state.pdf || !state.fit) return;
+        if (!state.pdf) return;
         clearTimeout(resizeTimer);
-        resizeTimer = window.setTimeout(() => renderCurrentPage(), 120);
+        resizeTimer = window.setTimeout(() => {
+          if (state.fit) renderCurrentPage();
+          else updateThumbnailSelection();
+        }, 120);
       });
 
       updateBuildInfo();
