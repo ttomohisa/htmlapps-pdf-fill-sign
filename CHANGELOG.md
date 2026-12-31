@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4
+
+- Render pages and thumbnails in browsers without `Map.prototype.getOrInsertComputed`. Apply the fallback in both the page and the embedded PDF.js worker. Use PDF.js canvas defaults to prevent misplaced shapes in WebKit. Distinguish display failures from damaged files and keep page buttons usable when a thumbnail fails.
+- Limit shrinking to 8 pt when fixing built-in form values. Save review flags values that still do not fit and blocks creation until corrected or fixing is turned off. For read-only values it explains how to save with the original fields.
+
 ## 1.1.3
 
 - Scroll the focused PDF preview with the arrow keys and Page Up / Page Down. Mark the current thumbnail for assistive technology and return focus to **Choose PDF** after closing.

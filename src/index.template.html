@@ -1501,6 +1501,7 @@
         <li class="phone-only" data-i18n="helpStep3Phone">画面下の「保存」でファイル名を確認し、「PDFを作成」→「PDFを保存」の順にタップします。</li>
       </ol>
       <p data-i18n="helpReview">保存画面で「必須・未入力」や「枠外」の項目を選ぶと、その欄に移動します。修正して保存画面に戻っても、ファイル名と設定は変わりません。</p>
+      <p data-i18n="helpFormFit">入力内容を固定するときは、必要に応じて文字を8ptまで縮小します。それでも収まらないときは、内容を短くしてください。読み取り専用の欄が「枠外」のときは、「入力内容を固定する」をオフにして保存してください。</p>
       <p data-i18n="helpCentering">項目はドラッグで移動し、右下のつまみで大きさを変えられます。「選択項目を複製」で同じページにコピーできます。「左右中央に配置」「上下中央に配置」は、項目がページに収まる方向で使えます。</p>
       <p data-i18n="helpPreview">TabキーでPDFのプレビューに移動すると、矢印キーやPage Up／Page Downでスクロールできます。ページを切り替えるには、前後のページボタンかサムネイルを使います。</p>
       <p class="desktop-only" data-i18n="helpShortcut">文字を入力していないときは、Ctrl/Cmd+Dでも複製できます。</p>
@@ -1904,6 +1905,7 @@ SOFTWARE.</pre>
           helpStep3: '「PDFを保存」でファイル名を確認し、「PDFを作成」→「PDFを保存」の順に押します。',
           helpStep3Phone: '画面下の「保存」でファイル名を確認し、「PDFを作成」→「PDFを保存」の順にタップします。',
           helpReview: '保存画面で「必須・未入力」や「枠外」の項目を選ぶと、その欄に移動します。修正して保存画面に戻っても、ファイル名と設定は変わりません。',
+          helpFormFit: '入力内容を固定するときは、必要に応じて文字を8ptまで縮小します。それでも収まらないときは、内容を短くしてください。読み取り専用の欄が「枠外」のときは、「入力内容を固定する」をオフにして保存してください。',
           helpCentering: '項目はドラッグで移動し、右下のつまみで大きさを変えられます。「選択項目を複製」で同じページにコピーできます。「左右中央に配置」「上下中央に配置」は、項目がページに収まる方向で使えます。',
           helpPreview: 'TabキーでPDFのプレビューに移動すると、矢印キーやPage Up／Page Downでスクロールできます。ページを切り替えるには、前後のページボタンかサムネイルを使います。',
           helpShortcut: '文字を入力していないときは、Ctrl/Cmd+Dでも複製できます。',
@@ -1933,11 +1935,14 @@ SOFTWARE.</pre>
           tooLarge: 'このPDFは100 MBを超えているため読み込めません。',
           imageTooLarge: '画像が100 MBを超えています。100 MB以下の画像を選んでください。',
           invalid: 'PDFを読み込めませんでした。ファイルが破損しているか、対応していない形式の可能性があります。',
+          displayError: 'このブラウザーではPDFを表示できませんでした。ブラウザーを更新するか、別のブラウザーでお試しください。',
+          thumbnailUnavailable: 'プレビューなし',
           password: 'このPDFはパスワードで保護されています。パスワード付きPDFは現在開けません。',
           memoryError: 'このPDFを表示するためのメモリが不足しました。ほかのタブを閉じるか、より小さいPDFで試してください。',
           pages: 'ページ', manyPages: 'ページ数が多いため、表示に時間がかかる場合があります。', existingSignatureWarning: 'このPDFにはデジタル署名が含まれています。編集して保存すると、署名の検証結果が無効になる場合があります。',
           formDetected: 'このPDFには入力できる欄があります。', formFieldsCount: '{count}個の入力欄', previousField: '前の入力欄', nextField: '次の入力欄', formField: '入力欄', formText: 'テキスト欄', formCheckbox: 'チェック欄', formRadio: '選択欄', formChoice: '選択リスト', formSignature: '署名欄', signatureFieldHint: '署名を追加', requiredField: '必須', requiredWarning: '必須項目が{count}件未入力です。空欄でも保存できます。',
-          overflowWarning: '{count}件の入力内容が欄に収まりません。内容を短くするか、「入力内容を固定する」をオフにしてください。',
+          overflowWarning: '8pt以上の文字では収まらない欄が{count}件あります。内容を短くするか、「入力内容を固定する」をオフにしてください。',
+          lockedOverflowWarning: '8pt以上の文字では収まらない欄が{count}件あります。読み取り専用の欄を含むため、「入力内容を固定する」をオフにして保存してください。',
           reviewPage: '{page}ページ', reviewMissing: '必須・未入力', reviewOverflow: '枠外', reviewLocked: '読み取り専用', reviewPrevious: '前へ', reviewNext: '次へ',
           xfaUnsupported: 'このPDFのXFAフォームの入力欄は編集できません。表示できるページには文字や署名を追加できます。',
           editTools: '編集ツール', mobileActions: 'モバイル操作', mobileTools: 'ツール', mobilePages: 'ページ', mobileEdit: '選択項目', mobileSave: '保存', toolSelect: '選択', toolText: '文字', toolDate: '日付', toolCheck: 'チェック', toolCross: '×印', toolCircle: '○印', toolSignature: '署名', toolInitials: 'イニシャル', toolImage: '画像・印影',
@@ -1962,6 +1967,7 @@ SOFTWARE.</pre>
           helpStep3: 'Choose Save PDF, check the file name, then choose Create PDF followed by Save PDF.',
           helpStep3Phone: 'Tap Save at the bottom, check the file name, then tap Create PDF followed by Save PDF.',
           helpReview: 'In the save dialog, select a field marked Required or Doesn’t fit to go to it. Reopen the dialog after editing to keep your file name and settings.',
+          helpFormFit: 'When fixing form values, the app shrinks text as needed down to 8 pt. If a value still doesn’t fit, shorten it. For a read-only field, turn off “Fix entered form content” to save.',
           helpCentering: 'Drag an item to move it or drag its lower-right handle to resize it. Duplicate selected item copies it on the same page. Center horizontally and Center vertically are available when the item fits in that direction.',
           helpPreview: 'Tab to the PDF preview and scroll with the arrow keys or Page Up and Page Down. To change pages, use the page buttons or choose a thumbnail.',
           helpShortcut: 'You can also press Ctrl/Cmd+D to duplicate an item when not typing.',
@@ -1991,11 +1997,14 @@ SOFTWARE.</pre>
           tooLarge: 'This PDF is larger than 100 MB and cannot be opened.',
           imageTooLarge: 'Choose an image of 100 MB or less.',
           invalid: 'The PDF could not be opened. It may be damaged or use an unsupported format.',
+          displayError: 'This browser could not display the PDF. Update your browser or try a different one.',
+          thumbnailUnavailable: 'No preview',
           password: 'This PDF is password-protected. Password-protected PDFs are not currently supported.',
           memoryError: 'There is not enough memory to display this PDF. Close other tabs or try a smaller PDF.',
           pages: 'pages', manyPages: 'This PDF has many pages, so rendering may take longer.', existingSignatureWarning: 'This PDF contains digital signatures. Editing and saving it may invalidate signature verification.',
           formDetected: 'This PDF has fillable fields.', formFieldsCount: '{count} fillable fields', previousField: 'Previous field', nextField: 'Next field', formField: 'Form field', formText: 'Text field', formCheckbox: 'Checkbox', formRadio: 'Radio option', formChoice: 'Choice field', formSignature: 'Signature field', signatureFieldHint: 'Add signature', requiredField: 'Required', requiredWarning: 'Empty required fields: {count}. You can leave them blank.',
-          overflowWarning: 'Fields where text doesn’t fit: {count}. Shorten the text or turn off “Fix entered form content”.',
+          overflowWarning: 'Text won’t fit at 8 pt in the marked fields ({count}). Shorten the text or turn off “Fix entered form content”.',
+          lockedOverflowWarning: 'A read-only value won’t fit at 8 pt. Turn off “Fix entered form content” to save.',
           reviewPage: 'Page {page}', reviewMissing: 'Required', reviewOverflow: 'Doesn’t fit', reviewLocked: 'Read-only', reviewPrevious: 'Previous', reviewNext: 'Next',
           xfaUnsupported: 'You cannot edit XFA fields in this PDF. You can add text or a signature to pages that display here.',
           editTools: 'Editing tools', mobileActions: 'Mobile actions', mobileTools: 'Tools', mobilePages: 'Pages', mobileEdit: 'Selected', mobileSave: 'Save', toolSelect: 'Select', toolText: 'Text', toolDate: 'Date', toolCheck: 'Check', toolCross: 'Cross', toolCircle: 'Circle', toolSignature: 'Signature', toolInitials: 'Initials', toolImage: 'Image / stamp',
@@ -2185,10 +2194,11 @@ SOFTWARE.</pre>
       // Template repository contract marker; the value is also used as a safe fallback output name.
       const outputFilename = `${APP_CONFIG.slug}-filled.pdf`;
 
-      function showStage(message, { error = false } = {}) {
+      function showStage(key, { error = false } = {}) {
         state.pageBusy = true;
         updatePositionButtons();
-        $('#statusText').textContent = message;
+        $('#statusText').setAttribute('data-i18n', key);
+        $('#statusText').textContent = translate(key);
         $('#statusText').classList.toggle('error', error);
         $('#spinner').hidden = error;
         $('#stageMessage').classList.add('show');
@@ -2243,8 +2253,7 @@ SOFTWARE.</pre>
         else if (action === 'save') { setMobileActionActive('save'); void openExportDialog(); }
       }
 
-      // PDF.js 6.3 uses Math.sumPrecise while saving annotations. Some supported
-      // browsers lack that recent built-in, including the pinned Chromium CI.
+      // PDF.js 6.3 uses Math.sumPrecise while saving annotations.
       // Neumaier compensated summation handles the ordinary finite PDF values.
       function fallbackPreciseSum(values) {
         let sum = 0, correction = 0;
@@ -2265,8 +2274,20 @@ SOFTWARE.</pre>
         }
         return sum + correction;
       }
-      function installPreciseSumFallback() {
-        if (typeof Math.sumPrecise !== 'function') Math.sumPrecise = fallbackPreciseSum;
+      // This function also runs in the worker Blob. Keep it self-contained.
+      function installPdfJsFallbacks(preciseSum) {
+        if (typeof Math.sumPrecise !== 'function') Math.sumPrecise = preciseSum;
+        if (typeof Map.prototype.getOrInsertComputed === 'function') return;
+        Object.defineProperty(Map.prototype, 'getOrInsertComputed', {
+          configurable: true, writable: true,
+          value: function getOrInsertComputed(key, compute) {
+            if (typeof compute !== 'function') throw new TypeError('Expected a callback.');
+            if (this.has(key)) return this.get(key);
+            const value = compute(key === 0 ? 0 : key); // Map normalizes -0 to +0.
+            this.set(key, value);
+            return value;
+          }
+        });
       }
       function ensurePdfJs() {
         // Overlapping opens must share the module import and the worker URL.
@@ -2301,13 +2322,11 @@ SOFTWARE.</pre>
         }
       }
       async function loadPdfJs() {
-        installPreciseSumFallback();
+        installPdfJsFallbacks(fallbackPreciseSum);
         const module = await StandaloneAssets.importModule('pdfjs-dist', 'pdf');
-        // A PDF.js Worker has a separate Math global; preload the same fallback
-        // inside its module Blob rather than relying on the main thread.
+        // Check the worker's own built-ins before any PDF.js code runs.
         const workerBytes = await StandaloneAssets.bytesAsync('pdfjs-dist', 'worker');
-        const prelude = 'if (typeof Math.sumPrecise !== "function") Math.sumPrecise = ' +
-          fallbackPreciseSum.toString() + ';\n';
+        const prelude = `(${installPdfJsFallbacks})(${fallbackPreciseSum});\n`;
         const workerUrl = URL.createObjectURL(new Blob([prelude, workerBytes], {type:'text/javascript'}));
         if (location.protocol === 'file:') {
           state.fileWorker = await startFileWorker(module, workerUrl);
@@ -2318,12 +2337,14 @@ SOFTWARE.</pre>
         state.pdfjs = module;
         return module;
       }
-      function classifyOpenError(error) {
+      function classifyOpenError(error, fallback = 'invalid') {
         const name = String(error?.name || '');
         const message = String(error?.message || '');
+        if (name === 'InvalidPDFException') return 'invalid';
         if (name === 'PasswordException' || /password/i.test(message)) return 'password';
         if (name === 'RangeError' || /memory|allocation|array buffer/i.test(message)) return 'memoryError';
-        return 'invalid';
+        if (name === 'TypeError' || name === 'NotSupportedError') return 'displayError';
+        return fallback;
       }
       async function destroyPdfTask(task) {
         // PDF.js 6 releases the worker transport via the loading task, even after a successful open.
@@ -2406,7 +2427,7 @@ SOFTWARE.</pre>
           sizeEditToolbar();
           $('#sidebar').textContent = '';
         }
-        showStage(translate('opening'));
+        showStage('opening');
         let pendingTask = null;
         try {
           const pdfjs = await ensurePdfJs();
@@ -2522,21 +2543,30 @@ SOFTWARE.</pre>
       }
       async function renderThumbnail(pageNumber, generation) {
         if (!state.pdf || generation !== state.generation) return;
+        const canvas = document.querySelector(`.pdf-thumb[data-page="${pageNumber}"] canvas`);
+        if (!canvas) return;
         try {
           const page = await state.pdf.getPage(pageNumber);
           if (generation !== state.generation) return;
           const base = page.getViewport({ scale: 1 });
           const scale = Math.min(1, 125 / base.width);
           const viewport = page.getViewport({ scale });
-          const canvas = document.querySelector(`.pdf-thumb[data-page="${pageNumber}"] canvas`);
-          if (!canvas) return;
           const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
           canvas.width = Math.max(1, Math.floor(viewport.width * dpr));
           canvas.height = Math.max(1, Math.floor(viewport.height * dpr));
           canvas.style.aspectRatio = `${viewport.width} / ${viewport.height}`;
-          await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+          // Let PDF.js create both preview contexts. Accelerated WebKit canvases
+          // can apply a transform twice when rendering spans animation frames.
+          await page.render({ canvas, viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
         } catch (error) {
-          if (generation === state.generation) console.warn('Thumbnail render failed', pageNumber, error);
+          if (generation !== state.generation) return;
+          console.warn('Thumbnail render failed', pageNumber, error);
+          // Keep the page button usable even if the opaque canvas is still black.
+          const note = document.createElement('span');
+          note.className = 'pdf-thumb-label';
+          note.dataset.i18n = 'thumbnailUnavailable';
+          note.textContent = translate('thumbnailUnavailable');
+          canvas.replaceWith(note);
         }
       }
       function cloneFormValue(value) {
@@ -2872,11 +2902,14 @@ SOFTWARE.</pre>
             : Array.isArray(value) ? value.length > 0 : String(value ?? '').trim() !== '';
           if (!filled) missing.push(id);
         }
-        for (const [key, count] of [['requiredWarning', missing.length], ['overflowWarning', overflow.length]]) {
-          const warning = $('#' + key);
+        function setWarning(id, count, key = id) {
+          const warning = $('#' + id);
           warning.hidden = !count;
           warning.textContent = count ? translate(key).replace('{count}', count) : '';
         }
+        setWarning('requiredWarning', missing.length);
+        const locked = overflow.some(id => formFieldById(id).readOnly);
+        setWarning('overflowWarning', overflow.length, locked ? 'lockedOverflowWarning' : 'overflowWarning');
         $('#exportCreateButton').disabled = overflow.length > 0;
         state.formReview = { ids: overflow.concat(missing), overflow: overflow.length, offset: 0 };
         renderReviewPage();
@@ -3046,7 +3079,7 @@ SOFTWARE.</pre>
         const pageNumber = state.page;
         const isCurrent = () => generation === state.generation && requestId === state.renderRequestId && pageNumber === state.page;
         state.renderTask?.cancel?.();
-        showStage(translate('rendering'));
+        showStage('rendering');
         try {
           const page = await state.pdf.getPage(pageNumber);
           if (!isCurrent()) return;
@@ -3063,7 +3096,7 @@ SOFTWARE.</pre>
           canvas.style.height = `${viewport.height}px`;
           $('#pageWrap').style.width = `${viewport.width}px`;
           $('#pageWrap').style.height = `${viewport.height}px`;
-          const renderTask = page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null });
+          const renderTask = page.render({ canvas, viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null });
           state.renderTask = renderTask;
           await renderTask.promise;
           if (!isCurrent()) return;
@@ -3080,7 +3113,16 @@ SOFTWARE.</pre>
         } catch (error) {
           if (!isCurrent() || error?.name === 'RenderingCancelledException') return;
           console.error(error);
-          if (generation === state.generation) showStage(translate(classifyOpenError(error)), { error: true });
+          // PDF.js can leave a canvas marked as busy if context creation fails.
+          // A fresh canvas lets the next page or zoom attempt render normally.
+          if (state.renderTask) {
+            const canvas = $('#pdfCanvas');
+            canvas.replaceWith(canvas.cloneNode(false));
+            state.renderTask = null;
+          }
+          updateMeta();
+          updateThumbnailSelection();
+          showStage(classifyOpenError(error, 'displayError'), { error: true });
         }
       }
       async function goPage(pageNumber, fieldTarget = null) {
@@ -3464,14 +3506,16 @@ SOFTWARE.</pre>
         const values = Array.isArray(value) ? value : [value];
         return values.filter(item => item !== null && item !== undefined && item !== '').map(item => field.options.find(option => option.exportValue === item)?.displayValue || String(item)).join(field.multiSelect ? ', ' : '');
       }
-      // Auto-fit every line before flattening; a PDF that omits entered text is not an acceptable output.
+      // Review and export must agree on the smallest readable form appearance.
       function layoutFlattenedFormText(ctx, field, text, box) {
         const paddingX = Math.max(1.5, Math.min(4, box.width * .04));
         const paddingY = Math.max(1, Math.min(3, box.height * .08));
         const maxWidth = Math.max(0, box.width - paddingX * 2);
         const availableHeight = Math.max(0, box.height - paddingY * 2);
-        const maxFontSize = Math.max(5, Math.min(box.height * .62, field.fontSize || Math.min(12, box.height * .58)));
-        for (let size = maxFontSize; size >= 3.5; size -= .5) {
+        const minFontSize = 8;
+        const preferredSize = Math.min(box.height * .62, field.fontSize || Math.min(12, box.height * .58));
+        // Try the preferred size, then each lower half point, including exactly 8 pt.
+        for (let size = Math.max(minFontSize, preferredSize); size >= minFontSize; size = Math.ceil(size * 2) / 2 - .5) {
           ctx.font = size + 'px ' + OVERLAY_FONT;
           const lineHeight = size * 1.18;
           const maxLines = Math.floor((availableHeight + .001) / lineHeight);

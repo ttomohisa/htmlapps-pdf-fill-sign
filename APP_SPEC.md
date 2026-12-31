@@ -8,8 +8,8 @@ This file is the product contract for PDF Fill & Sign. Implementation decisions 
 - **Japanese name:** PDF記入・署名
 - **Slug:** `pdf-fill-sign`
 - **Repository:** `ttomohisa/htmlapps-pdf-fill-sign`
-- **Target release:** v1.1.3
-- **Current milestone:** v1.1.3 — Keyboard scrolling, page navigation and file handling.
+- **Target release:** v1.1.4
+- **Current milestone:** v1.1.4 — PDF rendering compatibility and readable fixed form values.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`
 - **Primary color:** Browser Kitty `#16624F` for application UI accents. The supplied canonical app icon in `assets/favicon.svg` is used unchanged.
 
@@ -189,7 +189,7 @@ Preserve the template design tokens, focus and reduced-motion rules, `AppToast`,
 
 ## 10. Initial state
 
-Show a single short description above the file picker. On desktop, show the **完全ローカル処理 / Fully local processing** badge and one drop area with **PDFをここにドロップ / Drop a PDF here**. On phones, omit the badge and drop instructions. Both layouts have a single **PDFを選択 / Choose PDF** button and a visible one-file, 100 MB limit (100 MiB as enforced by the input guard).
+Show a single short description above the file picker. Show **PDFをここにドロップ / Drop a PDF here** outside the phone layout. Show the **完全ローカル処理 / Fully local processing** badge only outside the phone layout and above 820 CSS pixels. At 768 × 1024 the drop instructions remain visible while the badge and footer are hidden. All layouts have a single **PDFを選択 / Choose PDF** button and a visible one-file, 100 MB limit (100 MiB as enforced by the input guard).
 
 The picker must be keyboard accessible without redundant focus stops. Opening a PDF hides the entire introduction and file picker. Confirming **PDFを閉じる / Close PDF** restores them and focuses **PDFを選択 / Choose PDF**. Canceling keeps the PDF and its edits, and returns keyboard focus to Close PDF.
 
@@ -397,14 +397,14 @@ When **Flatten entered values** is ON, Browser Kitty creates a self-contained vi
 
 Offer **入力内容を固定する / Fix entered form content**, on by default, for PDFs with supported form fields. This setting affects the PDF's built-in fields, not text, marks, signatures or images added with the editing tools.
 
-- On: draw a fixed appearance for supported non-signature fields and hide the original widgets from viewing and printing. Respect each widget’s orientation on rotated pages; do not apply the page rotation twice. This is visual flattening, not structural removal or redaction. Shrink field text to fit where possible. If it still overflows, stop export and let the user shorten the value or disable this option.
+- On: draw a fixed appearance for supported non-signature fields and hide the original widgets from viewing and printing. Respect each widget’s orientation on rotated pages. Do not apply the page rotation twice. This is visual flattening and leaves the underlying form data intact. Use the same layout for review and export. Fit text and choice labels down to **8 pt**, including an attempt at exactly 8 pt even for a fractional or smaller preferred size. Never fix a value below this size.
 - Off: preserve interactive fields where the source PDF and PDF.js support it. Japanese values may be invisible in some viewers.
 
 ### Save review
 
 - List actionable issues with page and field labels. Show at most five rows at a time with navigation to the remaining results.
 - **必須・未入力 / Required**: group repeated widgets of the same field by type and name. Skip hidden, read-only and signature fields. Missing required values do not block creation.
-- **枠外 / Doesn’t fit**: while fixing form content, report text and choice values that still overflow after sizing. Block creation until they fit or the setting is off. Identify read-only fields without making them editable.
+- **枠外 / Doesn’t fit**: while fixing form content, report text and choice values that cannot fit at 8 pt or larger. Block creation until they fit or the setting is off. Identify read-only fields, keep them locked and tell the user to turn off **Fix entered form content**. Empty required fields remain advisory.
 - Selecting a row returns to the corresponding field, including on a different page. Recheck the values on the next save attempt. Preserve the filename and both save choices during this round trip in the current document only. Never carry them over to a replacement PDF or persist them to browser storage.
 
 ## 19. Added text and cross-viewer checks
@@ -436,6 +436,7 @@ Async work from a previous source must not overwrite a newer source. Use a monot
 Required categories:
 
 - invalid/corrupt PDF,
+- a page that the browser cannot display, with advice to update or try another browser,
 - file over 100 MiB,
 - password-protected PDF,
 - unsupported image,
@@ -550,6 +551,8 @@ Compatibility targets:
 
 Direct `file://` opening of generated standalone HTML is required.
 
+Load the embedded PDF.js module and its worker with fallbacks for missing `Map.prototype.getOrInsertComputed` and `Math.sumPrecise`. Preserve native implementations. In a browser without these APIs, verify the page and thumbnails render and an edited PDF can be saved and reopened. A missing API or a page rendering failure must not label a valid PDF as corrupt. A failed thumbnail must leave the page number usable.
+
 ## 30. Build and repository contract
 
 Follow the current `htmlapps-template`.
@@ -614,9 +617,10 @@ Maintain non-sensitive fixtures covering at least the following cases. Run `node
 16-xfa.pdf
 17-large-pages.pdf
 18-corrupt.pdf
+19-readonly-narrow.pdf
 ```
 
-Fixtures must not contain real personal or confidential information. The signature fixture exercises detection of signature metadata only. Test the 100 MiB boundary without committing a large file.
+Fixtures must not contain real personal or confidential information. The signature fixture exercises detection of signature metadata only. Test the 100 MiB boundary without committing a large file. For the 80 pt read-only field in fixture 19, check the warning in both languages on desktop and phone, then turn off fixing and verify the full value survives a save and reopen.
 
 ## 33. v1.1.0 acceptance checks
 

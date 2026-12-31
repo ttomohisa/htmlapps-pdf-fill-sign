@@ -39,12 +39,36 @@ function contextForFields(field) {
   return {calls,sandbox,canvas,run:()=>vm.runInContext('formFieldToBitmap(field)',Object.assign(sandbox,{field}))};
 }
 test('flattening fits all multiline text instead of silently omitting trailing lines',async()=>{
-  const f={id:'id',fieldType:'Tx',multiLine:true,rect:[0,0,200,30],
+  const f={id:'id',fieldType:'Tx',multiLine:true,rect:[0,0,200,64],
     value:'One\nTwo\nThree\nFour\nFive\nSix',fontSize:12};
   const {calls,run}=contextForFields(f);
   await run();
   assert.deepEqual(calls.filter(x=>x.type==='fillText').map(x=>x.text),
     ['One','Two','Three','Four','Five','Six']);
+  assert.ok(calls.filter(x=>x.type==='fillText').every(x=>parseFloat(x.font)===8));
+});
+test('fixed text fits at exactly 8 pt even with fractional or smaller preferred sizes',async()=>{
+  for (const fontSize of [12.45, 5, 0]) {
+    const field={id:'id',fieldType:'Tx',rect:[0,0,80,24],value:'A'.repeat(16),fontSize};
+    const {calls,run}=contextForFields(field);
+    await run();
+    const painted=calls.find(x=>x.type==='fillText');
+    assert.equal(painted.text,field.value);
+    assert.equal(parseFloat(painted.font),8);
+  }
+});
+test('fixed form values that would require tiny text stop export before painting',async()=>{
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (const field of [
+    {fieldType:'Tx',readOnly:true,value:alphabet},
+    {fieldType:'Tx',value:'A'.repeat(17)},
+    {fieldType:'Ch',options:[{exportValue:'A',displayValue:alphabet}],value:'A'},
+    {fieldType:'Tx',multiLine:true,rect:[0,0,200,30],value:'One\nTwo\nThree\nFour\nFive\nSix'}
+  ]) {
+    const {calls,run}=contextForFields({id:'id',rect:[0,0,80,24],fontSize:12,...field});
+    await assert.rejects(run(),/FORM_TEXT_OVERFLOW/);
+    assert.ok(!calls.some(x=>x.type==='fillText'));
+  }
 });
 test('unfittable input fails safely instead of exporting a partial value',async()=>{
   const f={id:'id',fieldType:'Tx',multiLine:true,rect:[0,0,24,12],
@@ -184,10 +208,96 @@ test('a later flattening failure cleans successful overlay bitmaps and leaves fi
 });
 test('Math.sumPrecise fallback compensates floating-point cancellation',()=>{
   const sandbox=vm.createContext({});
-  vm.runInContext(functions('function fallbackPreciseSum(', 'function installPreciseSumFallback('),sandbox);
+  vm.runInContext(functions('function fallbackPreciseSum(', 'function installPdfJsFallbacks('),sandbox);
   assert.equal(vm.runInContext('fallbackPreciseSum([1e16,1,-1e16])',sandbox),1);
   assert.equal(vm.runInContext('fallbackPreciseSum([Infinity,1])',sandbox),Infinity);
   assert.ok(Number.isNaN(vm.runInContext('fallbackPreciseSum([Infinity,-Infinity])',sandbox)));
+});
+test('PDF.js installs missing built-ins before import in both the page and worker',async()=>{
+  let workerBlob;
+  const page=vm.createContext({
+    state:{}, location:{protocol:'https:'}, blobUrls:new Set(), Blob,
+    URL:{createObjectURL(blob){workerBlob=blob;return 'blob:worker';}},
+    StandaloneAssets:{
+      importModule:async()=>{
+        assert.equal(vm.runInContext('typeof Map.prototype.getOrInsertComputed',page),'function');
+        return {GlobalWorkerOptions:{}};
+      },
+      bytesAsync:async()=>Buffer.from('globalThis.ready = new Map().getOrInsertComputed(42, key => key);')
+    }
+  });
+  const worker=vm.createContext({});
+  for(const realm of [page,worker]) vm.runInContext('delete Map.prototype.getOrInsertComputed; delete Math.sumPrecise;',realm);
+  vm.runInContext(functions('function fallbackPreciseSum(', 'function classifyOpenError('),page);
+  await page.ensurePdfJs();
+  vm.runInContext(await workerBlob.text(),worker);
+  assert.equal(worker.ready,42);
+  for(const realm of [page,worker]) {
+    const run=code=>vm.runInContext(code,realm);
+    assert.equal(run('Math.sumPrecise([1e16,1,-1e16])'),1);
+    assert.equal(run("Object.prototype.propertyIsEnumerable.call(Map.prototype,'getOrInsertComputed')"),false);
+    run('const map = new Map([[1, undefined]]); let calls = 0; const make = key => { calls++; return {key}; };');
+    assert.equal(run('map.getOrInsertComputed(1,make)'),undefined);
+    assert.equal(run('map.getOrInsertComputed(-0,make).key'),0);
+    assert.equal(run('map.getOrInsertComputed(0,make)'),run('map.get(0)'));
+    assert.equal(run('calls'),1);
+    assert.throws(()=>run('map.getOrInsertComputed(2,()=>{throw Error("failed");})'),/failed/);
+    assert.equal(run('map.has(2)'),false);
+  }
+});
+test('the compatibility installer leaves native implementations untouched',()=>{
+  const sandbox=vm.createContext({});
+  vm.runInContext(functions('function fallbackPreciseSum(', 'function ensurePdfJs('),sandbox);
+  const native=()=>{};
+  sandbox.native=native;
+  vm.runInContext('Map.prototype.getOrInsertComputed = Math.sumPrecise = native; installPdfJsFallbacks(fallbackPreciseSum)',sandbox);
+  assert.equal(vm.runInContext('Map.prototype.getOrInsertComputed',sandbox),native);
+  assert.equal(vm.runInContext('Math.sumPrecise',sandbox),native);
+});
+test('rendering and missing API errors stay distinct from corrupt PDF and resource errors',()=>{
+  const sandbox=vm.createContext({});
+  vm.runInContext(functions('function classifyOpenError(', 'async function destroyPdfTask('),sandbox);
+  const classify=sandbox.classifyOpenError;
+  assert.equal(classify(new TypeError('getOrInsertComputed is not a function')),'displayError');
+  assert.equal(classify(new Error('could not paint'),'displayError'),'displayError');
+  assert.equal(classify({name:'InvalidPDFException'},'displayError'),'invalid');
+  assert.equal(classify({name:'PasswordException'},'displayError'),'password');
+  assert.equal(classify(new RangeError('allocation failed'),'displayError'),'memoryError');
+  assert.equal(classify(new Error('invalid structure')),'invalid');
+});
+test('failed page and thumbnail renders retain navigation and replace the blank canvas',async()=>{
+  const rendered=[], messages=[];
+  let note, currentPage, selectedPage;
+  const replacement={style:{}};
+  const main={style:{},cloneNode:()=>replacement,replaceWith(el){currentCanvas=el;}};
+  let currentCanvas=main;
+  const thumb={style:{},replaceWith(el){note=el;}};
+  const page={
+    getViewport:({scale})=>({width:200*scale,height:240*scale}),
+    render({canvas}){
+      rendered.push(canvas);
+      return {promise:Promise.reject(new Error('paint failed'))};
+    }
+  };
+  const state={pdf:{getPage:async()=>page},generation:1,page:2,renderRequestId:0,scale:1};
+  const sandbox=vm.createContext({
+    state,window:{devicePixelRatio:2},$:sel=>sel==='#pdfCanvas'?currentCanvas:{style:{}},
+    document:{querySelector:()=>thumb,createElement:()=>({dataset:{}})},
+    translate:key=>key,showStage:key=>messages.push(key),
+    updateMeta:()=>{currentPage=state.page;},updateThumbnailSelection:()=>{selectedPage=state.page;}
+  });
+  vm.runInContext(functions('function classifyOpenError(', 'async function destroyPdfTask('),sandbox);
+  vm.runInContext(functions('async function renderCurrentPage(', 'async function goPage('),sandbox);
+  vm.runInContext(functions('async function renderThumbnail(', 'function cloneFormValue('),sandbox);
+  await sandbox.renderCurrentPage();
+  await sandbox.renderThumbnail(2,1);
+  assert.deepEqual(rendered,[main,thumb]);
+  assert.deepEqual(messages,['rendering','displayError']);
+  assert.equal(currentCanvas,replacement);
+  assert.equal(state.renderTask,null);
+  assert.deepEqual([currentPage,selectedPage],[2,2]);
+  assert.equal(note.dataset.i18n,'thumbnailUnavailable');
+  assert.equal(note.textContent,'thumbnailUnavailable');
 });
 test('concurrent PDF opens share one worker URL and preserve it for back/forward cache restores',async()=>{
   let capturedBlob, pagehide, imports=0;
@@ -213,7 +323,6 @@ test('concurrent PDF opens share one worker URL and preserve it for back/forward
   assert.ok(loaded.every(value=>value===module));
   assert.equal(module.GlobalWorkerOptions.workerSrc,'blob:pdf-worker-test');
   const body=await capturedBlob.text();
-  assert.match(body,/Math\.sumPrecise = function fallbackPreciseSum/);
   assert.ok(body.endsWith('export const workerReady = true;'));
   assert.equal(typeof vm.runInContext('Math.sumPrecise',sandbox),'function');
   pagehide({persisted:true});

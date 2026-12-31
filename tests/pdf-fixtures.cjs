@@ -116,7 +116,11 @@ function pdfFixtures() {
     ], {form:'/Fields [5 0 R] /SigFlags 3'}),
     '16-xfa.pdf': xfaPdf(),
     '17-large-pages.pdf': syntheticPdf({pages:201}),
-    '18-corrupt.pdf': Buffer.from('%PDF-1.7\ntruncated\n')
+    '18-corrupt.pdf': Buffer.from('%PDF-1.7\ntruncated\n'),
+    '19-readonly-narrow.pdf': formPdf([
+      widget('/FT /Tx /Ff 1 /T (Code) /V (ABCDEFGHIJKLMNOPQRSTUVWXYZ)', '20 160 100 184'),
+      widget('/FT /Tx /T (Note) /V (ABCDEFGHIJKL)', '20 100 100 124')
+    ], {form:'/Fields [5 0 R 6 0 R]', annotations:'5 0 R 6 0 R'})
   };
 }
 
