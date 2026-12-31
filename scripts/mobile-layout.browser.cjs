@@ -44,7 +44,8 @@ async function exercisePreviewNavigation(page, label, language) {
   await thumbs.first().press('Enter');
   await expectPage(1);
   await page.locator('#zoomResetButton').press('Enter');
-  await page.waitForFunction(() => document.querySelector('#zoomLabel').textContent === '100%');
+  await page.waitForFunction(() => document.querySelector('#zoomLabel').textContent === '100%' &&
+    !document.querySelector('#stageMessage').classList.contains('show'));
   await page.locator('#zoomInButton').press('Enter');
   await page.waitForFunction(() => document.querySelector('#zoomLabel').textContent === '120%' &&
     !document.querySelector('#stageMessage').classList.contains('show'));
@@ -53,17 +54,24 @@ async function exercisePreviewNavigation(page, label, language) {
   await page.keyboard.press('Tab');
   const preview = page.getByRole('region', {name: language === 'ja' ? 'PDFのプレビュー' : 'PDF preview'});
   assert.ok(await preview.evaluate(el => el.matches(':focus-visible')), label + ': Tab reaches the preview');
+  const overflow = await preview.evaluate(el => {
+    el.scrollTo({left:0, top:0, behavior:'instant'});
+    return [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight];
+  });
+  assert.ok(overflow.every(delta => delta > 0), label + ': preview must overflow on both axes ' + overflow);
   for (const [key, axis, direction] of [['ArrowRight','scrollLeft',1], ['ArrowLeft','scrollLeft',-1],
                                         ['PageDown','scrollTop',1], ['PageUp','scrollTop',-1]]) {
-    // Start midway on each axis so each key must scroll within the PDF itself.
-    const start = await preview.evaluate((el, axis) => {
-      el.scrollTo((el.scrollWidth - el.clientWidth) / 2, (el.scrollHeight - el.clientHeight) / 2);
-      return el[axis];
-    }, axis);
-    assert.ok(start > 0, label + ': zoomed preview overflows on ' + axis);
+    // Let each native key scroll finish before reversing direction. Setting the
+    // midpoint during an in-flight scroll can be ignored by Chromium on Windows.
+    const start = await preview.evaluate((el, axis) => el[axis], axis);
     await page.keyboard.press(key);
-    await page.waitForFunction(([axis, start, direction]) =>
-      (document.querySelector('#stage')[axis] - start) * direction > 0, [axis, start, direction], {timeout:3000});
+    await page.waitForFunction(async ([axis, start, direction]) => {
+      const stage = document.querySelector('#stage');
+      const position = stage[axis];
+      if ((position - start) * direction <= 0) return false;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return stage[axis] === position;
+    }, [axis, start, direction], {timeout:3000});
     await expectPage(1);
   }
   await page.locator('#fitButton').press('Enter');
